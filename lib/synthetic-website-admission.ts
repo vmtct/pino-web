@@ -3,6 +3,7 @@
 // supplied by the independently admitted Staging authorization boundary.
 import { executeSyntheticWebsiteBff, type SyntheticWebsiteBff } from "./synthetic-website-bff.ts";
 import type { WebsiteInterestPolicy } from "./website-interest-payload.ts";
+import { createWebsiteQaAccessVerifier, type WebsiteQaAccessConfig } from "./synthetic-website-access.ts";
 
 export const websiteQaStagingOrigin = "https://pino-web-staging.minhtri-van42.workers.dev";
 const qaPath = "/api/qa/website-registration-interest";
@@ -10,7 +11,7 @@ const disabled = () => Response.json({error:{code:"WEBSITE_INTAKE_REJECTED"}},{
   status:404,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"},
 });
 
-export interface WebsiteQaAdmissionConfig {
+export interface WebsiteQaAdmissionConfig extends WebsiteQaAccessConfig {
   ENVIRONMENT?: unknown;
   WEBSITE_SYNTHETIC_ENABLED?: unknown;
   WEBSITE_SYNTHETIC_CAPABILITY?: unknown;
@@ -46,7 +47,7 @@ export function parseWebsiteQaMapperPolicy(raw: unknown): WebsiteInterestPolicy 
 
 export function createWebsiteQaAdmission(
   env: WebsiteQaAdmissionConfig,
-  verifyOperator?: SyntheticWebsiteBff["authorizeSynthetic"],
+  verifyOperator: SyntheticWebsiteBff["authorizeSynthetic"] | undefined = createWebsiteQaAccessVerifier(env),
 ): (request: Request) => Promise<Response> {
   // Evaluate both deployment and exact origin; no host inferred from request headers.
   const policy = env.ENVIRONMENT === "staging" && env.WEBSITE_SYNTHETIC_ENABLED === "true"
