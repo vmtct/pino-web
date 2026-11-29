@@ -6,7 +6,7 @@ import type { WebsiteInterestPolicy } from "./website-interest-payload.ts";
 import { createWebsiteQaAccessVerifier, type WebsiteQaAccessConfig } from "./synthetic-website-access.ts";
 
 export const websiteQaStagingOrigin = "https://pino-web-staging.minhtri-van42.workers.dev";
-const qaPath = "/api/qa/website-registration-interest";
+export const websiteQaStagingPath = "/api/qa/website-registration-interest";
 const disabled = () => Response.json({error:{code:"WEBSITE_INTAKE_REJECTED"}},{
   status:404,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"},
 });
@@ -59,7 +59,7 @@ export function createWebsiteQaAdmission(
   return async request => {
     const url = new URL(request.url);
     if (!admitted || !policy || !verifyOperator || !core || typeof capability !== "string" ||
-        url.origin !== websiteQaStagingOrigin || url.pathname !== qaPath || url.search || url.hash) return disabled();
+        url.origin !== websiteQaStagingOrigin || url.pathname !== websiteQaStagingPath || url.search || url.hash) return disabled();
     return executeSyntheticWebsiteBff(request,{
       environment:"staging",enabled:true,expectedOrigin:websiteQaStagingOrigin,
       authorizeSynthetic:verifyOperator,serviceCapability:capability,policy,core,

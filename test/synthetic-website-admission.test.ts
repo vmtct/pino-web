@@ -85,7 +85,7 @@ test("PAP-2424 mapper policy is bounded and rejects Core-only contact/rate confi
   for(const invalid of ["","{"," ".repeat(8193),null,{}]) assert.equal(parseWebsiteQaMapperPolicy(invalid),undefined);
 });
 
-test("PAP-2424 public and preview entries remain unmounted even with the admission helper present",()=>{
+test("PAP-2424 public and preview entries do not import the Staging QA admission",()=>{
   const read=(path:string)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
   for(const path of ["worker-entry.ts","worker.ts","worker-member.ts","worker-member-v2.ts","worker-piner.ts","wrangler.toml","wrangler.piner-preview.toml","wrangler.piner.production.toml"]){
     assert.doesNotMatch(read(path),/synthetic-website-admission|createWebsiteQaAdmission|executeSyntheticWebsiteBff|WEBSITE_SYNTHETIC_(ENABLED|CAPABILITY|WEB_POLICY_JSON)|PINO_WEBSITE_SYNTHETIC_CORE/);

@@ -1,6 +1,6 @@
 name = "pino-web-staging"
 compatibility_date = "2026-08-10"
-main = "worker-entry.ts"
+main = "worker-entry-staging.ts"
 workers_dev = true
 keep_vars = false
 
