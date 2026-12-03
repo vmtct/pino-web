@@ -4,11 +4,7 @@ import "./globals.css";
 import "./localization.css";
 import "./public-enhancements.css";
 import "./marketing-consistency.css";
-import CmsHydrator from "./cms-hydrator";
-import { LocaleProvider } from "./localization";
-import PublicEnhancements from "./public-enhancements";
-import ContactBubble from "./contact-bubble";
-import ScrollMotion from "./scroll-motion";
+import PublicSiteShell from "./public-site-shell";
 
 const notoSerif = Noto_Serif({
   subsets: ["latin", "vietnamese"],
@@ -39,7 +35,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" suppressHydrationWarning className={notoSerif.variable+" "+notoSans.variable}>
-      <body><LocaleProvider><CmsHydrator>{children}</CmsHydrator><PublicEnhancements /><ScrollMotion /><ContactBubble /></LocaleProvider></body>
+      <body><PublicSiteShell>{children}</PublicSiteShell></body>
     </html>
   );
 }
