@@ -30,9 +30,11 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
       - name: Production release boundary contract tests
-        run: node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs
+        run: node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs test/website-preview-privacy.test.ts scripts/assert-web-preview-static-html.test.mjs
       - name: Build
         run: bun run build
+      - name: Verify public preview privacy in exported HTML
+        run: node scripts/assert-web-preview-static-html.mjs out
 
   failure-intake:
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'failure'
