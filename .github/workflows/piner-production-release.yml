@@ -50,18 +50,11 @@ jobs:
           [ "${#sha_lines[@]}" -eq 1 ] || fail_request "Exactly one WEB_SHA is required."
           web_sha="$(tr 'A-F' 'a-f' <<<"${sha_lines[0]}")"
           grep -Eq '^CONFIRM:[[:space:]]*RELEASE_PINER_PRODUCTION[[:space:]]*$' <<<"$ISSUE_BODY" || fail_request "CONFIRM: RELEASE_PINER_PRODUCTION is required."
-          mapfile -t core_issue_lines < <(printf '%s\n' "$ISSUE_BODY" | sed -nE 's/^CORE_RELEASE_ISSUE:[[:space:]]*([1-9][0-9]*)[[:space:]]*$/\1/p')
-          mapfile -t core_run_lines < <(printf '%s\n' "$ISSUE_BODY" | sed -nE 's/^CORE_RELEASE_RUN_ID:[[:space:]]*([1-9][0-9]*)[[:space:]]*$/\1/p')
-          mapfile -t toppi_sha_lines < <(printf '%s\n' "$ISSUE_BODY" | sed -nE 's/^TOPPI_SHA:[[:space:]]*([0-9a-fA-F]{40})[[:space:]]*$/\1/p')
-          mapfile -t toppi_run_lines < <(printf '%s\n' "$ISSUE_BODY" | sed -nE 's/^TOPPI_DEPLOY_RUN_ID:[[:space:]]*([1-9][0-9]*)[[:space:]]*$/\1/p')
-          mapfile -t toppi_attempt_lines < <(printf '%s\n' "$ISSUE_BODY" | sed -nE 's/^TOPPI_DEPLOY_RUN_ATTEMPT:[[:space:]]*([1-9][0-9]*)[[:space:]]*$/\1/p')
-          [ "${#core_issue_lines[@]}" -eq 1 ] && [ "${#core_run_lines[@]}" -eq 1 ] || fail_request "Issue body must bind exactly one Core release issue and run."
-          [ "${#toppi_sha_lines[@]}" -eq 1 ] && [ "${#toppi_run_lines[@]}" -eq 1 ] && [ "${#toppi_attempt_lines[@]}" -eq 1 ] || fail_request "Issue body must bind exactly one Toppi source/deploy run/attempt."
-          toppi_sha="$(tr 'A-F' 'a-f' <<<"${toppi_sha_lines[0]}")"
-          [ -n "${CORE_RELEASE_GH_TOKEN:-}" ] || fail_request "PINO_CORE_RELEASE_READ_TOKEN unavailable for private Core authority."
-          [ -n "${TOPPI_RELEASE_GH_TOKEN:-}" ] || fail_request "PINO_TOPPI_RELEASE_READ_TOKEN unavailable for private Toppi authority."
-          bash scripts/assert-toppi-provider-authority.sh "$toppi_sha" "${toppi_run_lines[0]}" "${toppi_attempt_lines[0]}" >/dev/null || fail_request "Selected Toppi source/deploy authority is invalid, non-serving, or superseded."
-          core_authority="$(bash scripts/assert-core-provider-authority.sh "${core_issue_lines[0]}" "${core_run_lines[0]}")" || fail_request "Selected Core release/provider authority is invalid or superseded."
+          provider_request="$(printf '%s' "$ISSUE_BODY" | node scripts/assert-piner-retired-toppi-authority.mjs --parse-request)" || fail_request "Exact Greenfield Core and retired TOPPI authorization required."
+          core_mode="$(jq -r '.coreMode' <<<"$provider_request")"; core_issue="$(jq -r '.coreIssue' <<<"$provider_request")"; core_run="$(jq -r '.coreRun' <<<"$provider_request")"
+          toppi_mode="$(jq -r '.mode' <<<"$provider_request")"; toppi_version="$(jq -r '.version' <<<"$provider_request")"; toppi_deployment="$(jq -r '.deployment' <<<"$provider_request")"
+          node scripts/assert-piner-retired-toppi-authority.mjs "$toppi_mode" HOSTED "$toppi_version" "$toppi_deployment" >/dev/null || fail_request "Retired TOPPI hosted fence is invalid or superseded."
+          core_authority="$(node scripts/assert-web-core-release-authority.mjs "$core_mode" HOSTED "$core_issue" "$core_run")" || fail_request "Selected Greenfield Core authority is invalid or superseded."
           core_sha="$(jq -r '.sha' <<<"$core_authority")"; core_version="$(jq -r '.version' <<<"$core_authority")"; core_deployment="$(jq -r '.deployment' <<<"$core_authority")"
           main_sha="$(gh api "/repos/${repo}/git/ref/heads/main" --jq '.object.sha')" || fail_request "Cannot resolve current main."
           [ "$web_sha" = "$main_sha" ] || fail_request "Requested Web SHA is not exact current main."
@@ -71,7 +64,7 @@ jobs:
           latest_ci="$(jq -c --arg sha "$web_sha" '[.workflow_runs[] | select(.head_sha==$sha)] | sort_by(.updated_at // .run_started_at // .created_at // "") | last // empty' <<<"$ci")"
           jq -e '.status=="completed" and .conclusion=="success"' <<<"$latest_ci" >/dev/null || fail_request "Newest same-SHA Web CI is not terminal success."
           echo "web_sha=$web_sha" >> "$GITHUB_OUTPUT"
-          { echo "WEB_SHA=$web_sha"; echo "CORE_SHA=$core_sha"; echo "CORE_VERSION=$core_version"; echo "CORE_DEPLOYMENT_ID=$core_deployment"; echo "CORE_RELEASE_ISSUE=${core_issue_lines[0]}"; echo "CORE_RELEASE_RUN_ID=${core_run_lines[0]}"; echo "TOPPI_SHA=$toppi_sha"; echo "TOPPI_DEPLOY_RUN_ID=${toppi_run_lines[0]}"; echo "TOPPI_DEPLOY_RUN_ATTEMPT=${toppi_attempt_lines[0]}"; } >> "$GITHUB_ENV"
+          { echo "WEB_SHA=$web_sha"; echo "CORE_SHA=$core_sha"; echo "CORE_VERSION=$core_version"; echo "CORE_DEPLOYMENT_ID=$core_deployment"; echo "CORE_AUTHORITY_MODE=$core_mode"; echo "CORE_RELEASE_ISSUE=$core_issue"; echo "CORE_RELEASE_RUN_ID=$core_run"; echo "TOPPI_AUTHORITY_MODE=$toppi_mode"; echo "TOPPI_RETIRED_VERSION=$toppi_version"; echo "TOPPI_RETIRED_DEPLOYMENT=$toppi_deployment"; } >> "$GITHUB_ENV"
 
       - name: Check out exact approved main SHA
         uses: actions/checkout@v4
@@ -93,7 +86,7 @@ jobs:
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile
           bun run typecheck
-          node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts
+          node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs scripts/assert-piner-retired-toppi-authority.test.mjs test/piner-toppi-adapter.test.ts
           WORKERS_CI_COMMIT_SHA="$WEB_SHA" bun run build
           grep -Fq "$WEB_SHA" worker-build-info.ts
 
@@ -134,6 +127,14 @@ jobs:
             exit 1
           }
           [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || fail "CLOUDFLARE_API_TOKEN is unavailable."
+          assert_core_live() {
+            local observed
+            observed="$(node scripts/assert-web-core-release-authority.mjs "$CORE_AUTHORITY_MODE" LIVE "$CORE_RELEASE_ISSUE" "$CORE_RELEASE_RUN_ID")" || return 1
+            jq -e --arg sha "$CORE_SHA" --arg version "$CORE_VERSION" --arg deployment "$CORE_DEPLOYMENT_ID" --arg issue "$CORE_RELEASE_ISSUE" --arg run "$CORE_RELEASE_RUN_ID" '.sha==$sha and .version==$version and .deployment==$deployment and .issue==$issue and .run==$run' <<<"$observed" >/dev/null
+          }
+          assert_toppi_live() {
+            node scripts/assert-piner-retired-toppi-authority.mjs "$TOPPI_AUTHORITY_MODE" LIVE "$TOPPI_RETIRED_VERSION" "$TOPPI_RETIRED_DEPLOYMENT" >/dev/null
+          }
           bash scripts/assert-live-issue-authority.sh "$repo" "$ISSUE_NUMBER" "[GPT] Piner production release" "$AUTH_BODY_HASH" || fail "Founder authorization changed."
           current_main="$(gh api "/repos/${repo}/git/ref/heads/main" --jq '.object.sha')" || fail "Cannot re-check current main."
           [ "$current_main" = "$WEB_SHA" ] || fail "main moved after Piner approval."
@@ -143,14 +144,15 @@ jobs:
           git cat-file -e "${current_sha}^{commit}" 2>/dev/null || fail "Current Piner SHA is outside repository history."
           git merge-base --is-ancestor "$current_sha" "$WEB_SHA" || fail "Piner promotion must be forward-only."
           [ "$current_sha" != "$WEB_SHA" ] || fail "Piner already serves this SHA; retroactive authorization is forbidden."
+          assert_core_live || fail "Greenfield Core authority is invalid before Piner candidate upload."
           core_live="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/pino-core/deployments" "${auth[@]}")" || fail "Cannot inspect exact Core provider deployment."
           [ "$(jq -r '.result.deployments[0].id // empty' <<<"$core_live")" = "$CORE_DEPLOYMENT_ID" ] || fail "Core provider deployment no longer matches selected Core release."
           [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$core_live" | head -1)" = "$CORE_VERSION" ] || fail "Core provider version no longer matches selected Core release."
-          bash scripts/assert-toppi-provider-authority.sh "$TOPPI_SHA" "$TOPPI_DEPLOY_RUN_ID" "$TOPPI_DEPLOY_RUN_ATTEMPT" >/dev/null || fail "Toppi source/deploy authority is invalid or superseded before Piner promotion."
+          assert_toppi_live || fail "Toppi source/deploy authority is invalid or superseded before Piner promotion."
           toppi_live="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/toppi-web/deployments" "${auth[@]}")" || fail "Cannot inspect exact Toppi provider deployment."
           toppi_deployment_id="$(jq -r '.result.deployments[0].id // empty' <<<"$toppi_live")"
           toppi_version="$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$toppi_live" | head -1)"
-          [ -n "$toppi_deployment_id" ] && [ -n "$toppi_version" ] || fail "Cannot resolve active Toppi deployment/version."
+          [ "$toppi_deployment_id" = "$TOPPI_RETIRED_DEPLOYMENT" ] && [ "$toppi_version" = "$TOPPI_RETIRED_VERSION" ] || fail "Retired TOPPI serving tuple differs from exact authorization."
           deployments="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/${PINER_WORKER}/deployments" "${auth[@]}")" || fail "Cannot inspect current Piner deployment."
           old_deployment_id="$(jq -r '.result.deployments[0].id // empty' <<<"$deployments")"
           old_version="$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$deployments" | head -1)"
@@ -166,11 +168,19 @@ jobs:
           [ "$(jq -r '.annotations["workers/message"] // empty' <<<"$candidate_detail")" = "$trusted_message" ] || fail "Piner message does not bind this release run."
           jq -e '[.resources.bindings[]? | select(.name=="PINO_MEMBER_CORE" and .type=="service" and .service=="pino-core" and .entrypoint=="ParentMemberControlPlane")] | length==1' <<<"$candidate_detail" >/dev/null || fail "Piner candidate lacks canonical Core member binding."
           jq -e '[.resources.bindings[]? | select(.name=="TOPPI_MEMBER" and .type=="service" and .service=="toppi-web")] | length==1' <<<"$candidate_detail" >/dev/null || fail "Piner candidate lacks canonical Toppi binding."
+          old_detail="$(npx --yes wrangler@4.130.0 versions view "$old_version" --name "$PINER_WORKER" --json)" || fail "Cannot inspect serving Piner baseline resources."
+          binding_inventory='[.resources.bindings[] | {name,type,service,entrypoint,environment,text,database_id,bucket_name,namespace_id}] | sort_by(.name)'
+          old_bindings="$(jq -ce "$binding_inventory" <<<"$old_detail")" || fail "Invalid serving Piner binding inventory."
+          candidate_bindings="$(jq -ce "$binding_inventory" <<<"$candidate_detail")" || fail "Invalid Piner candidate binding inventory."
+          jq -e 'length==4 and ([.[].name]|sort)==["ASSETS","ENVIRONMENT","PINO_MEMBER_CORE","TOPPI_MEMBER"]' <<<"$old_bindings" >/dev/null || fail "Serving Piner binding scope is not approved."
+          [ "$candidate_bindings" = "$old_bindings" ] || fail "Piner candidate binding inventory differs from serving baseline."
           main_predeploy="$(gh api "/repos/${repo}/git/ref/heads/main" --jq '.object.sha')" || fail "Cannot re-read main before promotion."
           [ "$main_predeploy" = "$WEB_SHA" ] || fail "main moved immediately before Piner promotion."
           bash scripts/assert-no-unresolved-recovery.sh || fail "Earlier Web/Piner production recovery is unresolved."
           bash scripts/assert-no-core-verification-in-flight.sh || fail "Core production verification/recovery overlaps Piner promotion."
-          bash scripts/assert-toppi-provider-authority.sh "$TOPPI_SHA" "$TOPPI_DEPLOY_RUN_ID" "$TOPPI_DEPLOY_RUN_ATTEMPT" >/dev/null || fail "Toppi authority drifted immediately before Piner promotion."
+          bash scripts/assert-live-issue-authority.sh "$repo" "$ISSUE_NUMBER" "[GPT] Piner production release" "$AUTH_BODY_HASH" || fail "Founder authorization changed immediately before Piner promotion."
+          assert_core_live || fail "Core authority drifted immediately before Piner promotion."
+          assert_toppi_live || fail "Toppi authority drifted immediately before Piner promotion."
           toppi_predeploy="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/toppi-web/deployments" "${auth[@]}")" || fail "Cannot re-check Toppi provider immediately before Piner promotion."
           [ "$(jq -r '.result.deployments[0].id // empty' <<<"$toppi_predeploy")" = "$toppi_deployment_id" ] && [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$toppi_predeploy" | head -1)" = "$toppi_version" ] || fail "Toppi provider changed before Piner traffic promotion."
           deployment_nonce="$(cat /proc/sys/kernel/random/uuid)"
@@ -217,10 +227,15 @@ jobs:
           member_status="$(curl -sS -o /tmp/piner-member-provider-smoke.json -w '%{http_code}' -H "Cookie: __Host-piner_session=${member_probe_token}" https://piner.pinohouse.art/api/piner/session)"
           [ "$member_status" = "401" ] || fail "Piner member provider smoke returned HTTP ${member_status}; expected canonical Core auth rejection."
           jq -e '.error.code=="PARENT_AUTH_SESSION_INVALID"' /tmp/piner-member-provider-smoke.json >/dev/null || fail "Piner member provider smoke did not traverse canonical Core member auth."
+          toppi_anon_status="$(curl -sS --max-time 15 -o /tmp/piner-toppi-anon-smoke.json -w '%{http_code}' https://piner.pinohouse.art/api/piner/students/probe/toppi)" || fail "Piner TOPPI anonymous denial unavailable."
+          [ "$toppi_anon_status" = "401" ] || fail "Piner TOPPI anonymous boundary changed."
+          jq -e '.error.code=="PINER_AUTH_REQUIRED" and (has("data")|not)' /tmp/piner-toppi-anon-smoke.json >/dev/null || fail "Piner TOPPI anonymous denial invalid."
+          # Existing synthetic invalid-token transport probe; no real member credentials or data.
           toppi_probe_token="$(printf '%043d' 0)"
-          toppi_status="$(curl -sS -o /tmp/piner-toppi-provider-smoke.json -w '%{http_code}' -H "Cookie: __Host-piner_session=${toppi_probe_token}" https://piner.pinohouse.art/api/piner/students/probe/toppi)"
-          [ "$toppi_status" = "401" ] || fail "Piner Toppi provider smoke returned HTTP ${toppi_status}; expected provider auth rejection."
-          jq -e '.error=="unauthorized"' /tmp/piner-toppi-provider-smoke.json >/dev/null || fail "Piner Toppi provider smoke did not traverse canonical Toppi binding."
+          toppi_status="$(curl -sS --max-time 15 -D /tmp/piner-toppi-provider-smoke.headers -o /tmp/piner-toppi-provider-smoke.json -w '%{http_code}' -H "Cookie: __Host-piner_session=${toppi_probe_token}" https://piner.pinohouse.art/api/piner/students/probe/toppi)" || fail "Retired TOPPI transport denial unavailable."
+          [ "$toppi_status" = "410" ] || fail "Piner retired TOPPI provider smoke returned HTTP ${toppi_status}; expected 410 retirement denial."
+          jq -e '.=={"error":{"code":"TOPPI_RETIRED","message":"Toppi is retired"}}' /tmp/piner-toppi-provider-smoke.json >/dev/null || fail "Piner TOPPI provider smoke did not traverse exact retired binding."
+          grep -Eqi '^cache-control:[[:space:]]*no-store[[:space:]]*$' /tmp/piner-toppi-provider-smoke.headers || fail "Piner retired TOPPI response must be no-store."
           final_main="$(gh api "/repos/${repo}/git/ref/heads/main" --jq '.object.sha')" || fail "Cannot re-read main before PASS."
           [ "$final_main" = "$WEB_SHA" ] || fail "main moved during Piner promotion; rollback required."
           final_deployments=""
@@ -239,10 +254,10 @@ jobs:
           [ "$final_deployment_converged" -eq 1 ] || fail "Piner deployment did not converge to exact run-owned identity before PASS."
           bash scripts/assert-live-issue-authority.sh "$repo" "$ISSUE_NUMBER" "[GPT] Piner production release" "$AUTH_BODY_HASH" || fail "Founder authorization changed before PASS."
           bash scripts/assert-no-core-verification-in-flight.sh || fail "Core production verification/recovery overlaps Piner terminal PASS."
-          bash scripts/assert-core-provider-authority.sh "$CORE_RELEASE_ISSUE" "$CORE_RELEASE_RUN_ID" >/dev/null || fail "Core provider authority drifted before Piner terminal PASS."
+          assert_core_live || fail "Core provider authority drifted before Piner terminal PASS."
           core_final="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/pino-core/deployments" "${auth[@]}")" || fail "Cannot re-check exact Core provider deployment before PASS."
           [ "$(jq -r '.result.deployments[0].id // empty' <<<"$core_final")" = "$CORE_DEPLOYMENT_ID" ] && [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$core_final" | head -1)" = "$CORE_VERSION" ] || fail "Core provider changed during Piner release."
-          bash scripts/assert-toppi-provider-authority.sh "$TOPPI_SHA" "$TOPPI_DEPLOY_RUN_ID" "$TOPPI_DEPLOY_RUN_ATTEMPT" >/dev/null || fail "Toppi authority drifted before Piner terminal PASS."
+          assert_toppi_live || fail "Toppi authority drifted before Piner terminal PASS."
           toppi_final="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/toppi-web/deployments" "${auth[@]}")" || fail "Cannot re-check exact Toppi provider before PASS."
           [ "$(jq -r '.result.deployments[0].id // empty' <<<"$toppi_final")" = "$toppi_deployment_id" ] && [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$toppi_final" | head -1)" = "$toppi_version" ] || fail "Toppi provider changed during Piner release."
           terminal_main="$(gh api "/repos/${repo}/git/ref/heads/main" --jq '.object.sha')" || fail "Cannot perform terminal main fence before PASS."
@@ -274,10 +289,10 @@ jobs:
           [ "$terminal_serving_converged" -eq 1 ] || fail "Piner terminal serving artifact did not converge to approved exact SHA."
           bash scripts/assert-live-issue-authority.sh "$repo" "$ISSUE_NUMBER" "[GPT] Piner production release" "$AUTH_BODY_HASH" || fail "Founder authorization changed after terminal serving convergence."
           bash scripts/assert-no-core-verification-in-flight.sh || fail "Core production verification/recovery overlaps post-serving terminal PASS."
-          bash scripts/assert-core-provider-authority.sh "$CORE_RELEASE_ISSUE" "$CORE_RELEASE_RUN_ID" >/dev/null || fail "Core provider authority drifted after terminal serving convergence."
+          assert_core_live || fail "Core provider authority drifted after terminal serving convergence."
           core_after_serving="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/pino-core/deployments" "${auth[@]}")" || fail "Cannot re-check exact Core provider after terminal serving convergence."
           [ "$(jq -r '.result.deployments[0].id // empty' <<<"$core_after_serving")" = "$CORE_DEPLOYMENT_ID" ] && [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$core_after_serving" | head -1)" = "$CORE_VERSION" ] || fail "Core provider changed during terminal serving convergence."
-          bash scripts/assert-toppi-provider-authority.sh "$TOPPI_SHA" "$TOPPI_DEPLOY_RUN_ID" "$TOPPI_DEPLOY_RUN_ATTEMPT" >/dev/null || fail "Toppi authority drifted after terminal serving convergence."
+          assert_toppi_live || fail "Toppi authority drifted after terminal serving convergence."
           toppi_after_serving="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/toppi-web/deployments" "${auth[@]}")" || fail "Cannot re-check exact Toppi provider after terminal serving convergence."
           [ "$(jq -r '.result.deployments[0].id // empty' <<<"$toppi_after_serving")" = "$toppi_deployment_id" ] && [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$toppi_after_serving" | head -1)" = "$toppi_version" ] || fail "Toppi provider changed during terminal serving convergence."
           terminal_main_after_serving="$(gh api "/repos/${repo}/git/ref/heads/main" --jq '.object.sha')" || fail "Cannot perform post-serving terminal main fence before PASS."
@@ -287,4 +302,4 @@ jobs:
           [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$terminal_piner_after_serving" | head -1)" = "$candidate_id" ] || fail "Piner version changed after terminal serving convergence."
           [ "$(jq -r '.result.deployments[0].annotations["workers/message"] // empty' <<<"$terminal_piner_after_serving")" = "$deployment_marker" ] || fail "Piner deployment marker changed after terminal serving convergence."
           promotion_attempted=0
-          comment "PINER_PRODUCTION_RELEASE: **PASS**\n\n- Web source: ${WEB_SHA}\n- Workflow run: ${GITHUB_RUN_ID}\n- Workflow attempt: ${GITHUB_RUN_ATTEMPT}\n- Authorization body hash: ${AUTH_BODY_HASH}\n- Trusted artifact tag: ${trusted_tag}\n- Trusted artifact message: ${trusted_message}\n- Worker: ${PINER_WORKER}\n- Worker version: ${candidate_id}\n- Deployment ID: ${candidate_deployment_id}\n- Deployment marker: ${deployment_marker}\n- Traffic: 100%\n- CI: latest exact-main terminal success required\n- Provenance: merged PR into main required\n- Candidate: trusted exact-source release-job upload\n- Core release issue/run: #${CORE_RELEASE_ISSUE} / ${CORE_RELEASE_RUN_ID}\n- Core source: ${CORE_SHA}\n- Core version: ${CORE_VERSION}\n- Core deployment: ${CORE_DEPLOYMENT_ID}\n- Core member binding: pino-core/ParentMemberControlPlane\n- Toppi binding: toppi-web\n- Toppi source: ${TOPPI_SHA}\n- Toppi deploy run/attempt: ${TOPPI_DEPLOY_RUN_ID} / ${TOPPI_DEPLOY_RUN_ATTEMPT}\n- Toppi version: ${toppi_version}\n- Toppi deployment: ${toppi_deployment_id}\n- Unauthorized Toppi provider denial check: PASS\n- Piner homepage manual acceptance: PENDING_FOUNDER\n- piner.pinohouse.art serving exact source: PASS\n\nNo route, secret, D1, schema, or application-data mutation was performed."
+          comment "PINER_PRODUCTION_RELEASE: **PASS**\n\n- Web source: ${WEB_SHA}\n- Workflow run: ${GITHUB_RUN_ID}\n- Workflow attempt: ${GITHUB_RUN_ATTEMPT}\n- Authorization body hash: ${AUTH_BODY_HASH}\n- Trusted artifact tag: ${trusted_tag}\n- Trusted artifact message: ${trusted_message}\n- Worker: ${PINER_WORKER}\n- Worker version: ${candidate_id}\n- Deployment ID: ${candidate_deployment_id}\n- Deployment marker: ${deployment_marker}\n- Traffic: 100%\n- CI: latest exact-main terminal success required\n- Provenance: merged PR into main required\n- Candidate: trusted exact-source release-job upload\n- Core authority mode: ${CORE_AUTHORITY_MODE}\n- Core release issue/run: #${CORE_RELEASE_ISSUE} / ${CORE_RELEASE_RUN_ID}\n- Core source: ${CORE_SHA}\n- Core version: ${CORE_VERSION}\n- Core deployment: ${CORE_DEPLOYMENT_ID}\n- Core member binding: pino-core/ParentMemberControlPlane\n- Toppi binding: toppi-web\n- Toppi authority: ${TOPPI_AUTHORITY_MODE}\n- Toppi production workflow: 341165633 disabled_manually\n- Toppi version: ${toppi_version}\n- Toppi deployment: ${toppi_deployment_id}\n- Anonymous Toppi auth denial and retired provider 410 check: PASS\n- Piner homepage manual acceptance: PENDING_FOUNDER\n- piner.pinohouse.art serving exact source: PASS\n\nNo route, secret, D1, schema, or application-data mutation was performed."

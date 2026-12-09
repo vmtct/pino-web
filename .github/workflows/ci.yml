@@ -30,7 +30,7 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
       - name: Production release boundary contract tests
-        run: node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs test/website-preview-privacy.test.ts scripts/assert-web-preview-static-html.test.mjs scripts/verify-web-staging-smoke.test.mjs
+        run: node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs test/website-preview-privacy.test.ts scripts/assert-web-preview-static-html.test.mjs scripts/verify-web-staging-smoke.test.mjs scripts/assert-piner-retired-toppi-authority.test.mjs test/piner-toppi-adapter.test.ts
       - name: Build
         run: bun run build
       - name: Verify public preview privacy in exported HTML
