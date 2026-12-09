@@ -25,7 +25,14 @@ test("PAP-819 Piner release leaves homepage acceptance to Founder and preserves 
   assert.doesNotMatch(piner, /Piner root smoke failed|\/tmp\/piner-home\.html/);
   assert.match(piner, /Piner homepage manual acceptance: PENDING_FOUNDER/);
   assert.match(piner, /Piner member provider smoke returned HTTP/);
-  assert.match(piner, /Piner Toppi provider smoke returned HTTP/);
+  // PAP-2616/PAP-2585: preserve anonymous auth denial; the retired provider is inert.
+  assert.ok(piner.includes('[ "$toppi_anon_status" = "401" ] || fail'));
+  assert.ok(piner.includes('.error.code=="PINER_AUTH_REQUIRED" and (has("data")|not)'));
+  assert.ok(piner.includes('[ "$toppi_status" = "410" ] || fail'));
+  assert.ok(piner.includes('.=={"error":{"code":"TOPPI_RETIRED","message":"Toppi is retired"}}'));
+  assert.ok(piner.includes("Piner retired TOPPI response must be no-store."));
+  assert.match(piner, /\/api\/piner\/students\/probe\/toppi/);
+  assert.match(piner, /PINO_PINER_PRODUCTION_RELEASE: \*\*RECOVERY_ARMED\*\*/);
   assert.match(piner, /PARENT_AUTH_SESSION_INVALID/);
   assert.match(piner, /Piner deployment did not converge to exact run-owned identity/);
 });
