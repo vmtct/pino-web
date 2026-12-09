@@ -1,0 +1,296 @@
+{
+  "schema": 1,
+  "scope": "PAP-2622 exact historical Web recovery disposition only; never authorizes replay or production mutation",
+  "approval": {
+    "authority": "Founder — explicit ChatGPT approval of the two exact Web runs only",
+    "receipt": "PROD-202612091451-PAP2622-FOUNDER-DISPOSITION-APPROVAL",
+    "ledger": "https://docs.google.com/spreadsheets/d/1P4p_z9LTAI3ucU436jTd9-ND5wc2zAzrRnCVbykE8x4/edit#gid=0&range=B1899:L1899",
+    "approvedRuns": [
+      "37141123123/1",
+      "37141806644/1"
+    ]
+  },
+  "source": "65b0e0869325613d0b9ef92ecd3b9586e603dc81",
+  "workflowId": 346524074,
+  "workflowPath": ".github/workflows/production-release.yml",
+  "worker": "pino-web",
+  "oldVersion": "aaa22cca-be60-4b11-bfb1-5afff1bc3109",
+  "candidateVersion": "b0559801-95ba-4816-9dcd-75ca632a6ee5",
+  "attempts": [
+    {
+      "issue": "134",
+      "run": "37141123123",
+      "attempt": 1,
+      "jobId": 111255599071,
+      "start": "2026-10-03T17:36:22Z",
+      "end": "2026-10-03T17:42:32Z",
+      "promoteStart": "2026-10-03T17:37:15Z",
+      "promoteEnd": "2026-10-03T17:42:29Z",
+      "oldDeployment": "8368ee17-e971-492e-bd3d-e42b5202ae5c",
+      "candidateDeployment": "8369db24-93bd-4169-8c94-0b0600cc2378",
+      "restoredDeployment": "e0fb7404-705f-4016-90cb-0fee26074acd",
+      "marker": "PINO_WEB_PRODUCTION_RELEASE:65b0e0869325613d0b9ef92ecd3b9586e603dc81:37141123123:1:a33b538e-e637-4695-a9fe-90735fc85849",
+      "deployEvents": [
+        "06753be5-9436-454c-b869-312cb34211ff",
+        "c4a9df9b-5034-484a-a62b-d670aea5abbe"
+      ],
+      "receipts": [
+        {
+          "id": 5971771434,
+          "status": "RECOVERY_ARMED",
+          "created": "2026-10-03T17:42:21Z",
+          "sha256": "262a1a1f5d7c2c8c098993f1d12ff2b95999f495b9f9a5a37e4b7eaf58901681"
+        },
+        {
+          "id": 5971772335,
+          "status": "FAIL_SAFE",
+          "created": "2026-10-03T17:42:28Z",
+          "sha256": "a9851b675dd4d148570e994edd50586e20cdb0b54c62adb7f324a3b06ac3921a"
+        },
+        {
+          "id": 5971806313,
+          "status": "WATCHDOG_HOLD",
+          "created": "2026-10-03T17:46:40Z",
+          "sha256": "ab4a48312b100fbb5691f84cbf85fc4e4ae1535ac81b8d2cff5bb37c53238418"
+        }
+      ]
+    },
+    {
+      "issue": "135",
+      "run": "37141806644",
+      "attempt": 1,
+      "jobId": 111257630529,
+      "start": "2026-10-03T17:47:34Z",
+      "end": "2026-10-03T17:53:53Z",
+      "promoteStart": "2026-10-03T17:48:25Z",
+      "promoteEnd": "2026-10-03T17:53:50Z",
+      "oldDeployment": "e0fb7404-705f-4016-90cb-0fee26074acd",
+      "candidateDeployment": "c01dd7a6-a046-4c53-b17e-ec1a1d8b8ac9",
+      "restoredDeployment": "92564bbd-ed26-4077-a615-9dab0735fef5",
+      "marker": "PINO_WEB_PRODUCTION_RELEASE:65b0e0869325613d0b9ef92ecd3b9586e603dc81:37141806644:1:fb17c35f-eaa0-408d-a9f8-7e18758376fb",
+      "deployEvents": [
+        "ce390664-03a6-42fc-9922-9117ae8079ef",
+        "420c4ad9-3ca2-4626-ac82-dee29309997c"
+      ],
+      "receipts": [
+        {
+          "id": 5971865910,
+          "status": "RECOVERY_ARMED",
+          "created": "2026-10-03T17:53:41Z",
+          "sha256": "ce1fe6f88fb44755e15ba012c3409bd356e825cbfd6084b20fcbcae538f2f76e"
+        },
+        {
+          "id": 5971867406,
+          "status": "FAIL_SAFE",
+          "created": "2026-10-03T17:53:50Z",
+          "sha256": "ecd9e2d9998ee37dfd5dcd1bf32373b0bd5dea703a9629094dfe14a0e0e18c06"
+        },
+        {
+          "id": 5971907459,
+          "status": "WATCHDOG_HOLD",
+          "created": "2026-10-03T17:57:49Z",
+          "sha256": "ae85b1b29e64689c3b39062ca8f1300273e2c6e24d2057c142f111f23df7de06"
+        }
+      ]
+    }
+  ],
+  "successor": {
+    "issue": "138",
+    "run": "37169151032",
+    "attempt": 1,
+    "source": "5b027f525e05dddb10a657ff28d787e8c0478838",
+    "jobId": 111338364045,
+    "start": "2026-10-04T01:49:09Z",
+    "end": "2026-10-04T01:55:08Z",
+    "promoteStart": "2026-10-04T01:50:15Z",
+    "promoteEnd": "2026-10-04T01:55:06Z",
+    "deployment": "1755659a-d55e-4f64-a9f4-4cec678d7de9",
+    "version": "c91297a3-1a2e-412b-b18f-4f84929df0bd",
+    "marker": "PINO_WEB_PRODUCTION_RELEASE:5b027f525e05dddb10a657ff28d787e8c0478838:37169151032:1:4e503c7e-e72d-4f2a-9b9e-c2847292bda5",
+    "receipts": [
+      {
+        "id": 5975560513,
+        "status": "RECOVERY_ARMED",
+        "created": "2026-10-04T01:54:36Z",
+        "sha256": "2d9891eef7fc6a7222fc26f70ce1c56f41107cf5d05eff17c5a5405dccb9d1cc"
+      },
+      {
+        "id": 5975563634,
+        "status": "PASS",
+        "created": "2026-10-04T01:55:06Z",
+        "sha256": "f2367237718010bf601aafcc68d1d7e67269f1c195421f775d51b6dfc1331581"
+      }
+    ]
+  },
+  "providerSnapshot": {
+    "observed": "2026-12-09T14:43:00+07:00",
+    "query": {
+      "since": "2026-10-03T17:35:00Z",
+      "before": "2026-10-03T18:05:00Z",
+      "perPage": 1000,
+      "count": 13
+    },
+    "audit": [
+      [
+        "06753be5-9436-454c-b869-312cb34211ff",
+        "2026-10-03T17:42:23.820372Z",
+        "script_deploy",
+        "pino-web",
+        true
+      ],
+      [
+        "c4a9df9b-5034-484a-a62b-d670aea5abbe",
+        "2026-10-03T17:42:27.752358Z",
+        "script_deploy",
+        "pino-web",
+        true
+      ],
+      [
+        "b83dd231-1c78-4625-9856-34c246b472f0",
+        "2026-10-03T17:46:29.57242Z",
+        "route_create",
+        "28c6e8e6d23b40f2ae404adcd1a4e841",
+        true
+      ],
+      [
+        "5bd70b30-e871-475d-8e7c-72c3d71f86ba",
+        "2026-10-03T17:46:29.870442Z",
+        "route_create",
+        "ae4f5977bb8e4d4ba5887ab8de369ba1",
+        true
+      ],
+      [
+        "45ad383a-7ec1-4430-9046-1e345d699feb",
+        "2026-10-03T17:46:45.607715Z",
+        "route_delete",
+        "1f015940990c4db5bde5cc2a0060ce2b",
+        true
+      ],
+      [
+        "86a6f68a-9990-4d70-8883-5bfe093ad4c2",
+        "2026-10-03T17:46:45.847317Z",
+        "route_delete",
+        "7a192ef6d6204b629af38feae7df24f9",
+        true
+      ],
+      [
+        "b61cb464-a232-4b9e-b6b3-f0826b99e689",
+        "2026-10-03T17:46:46.345691Z",
+        "route_delete",
+        "911ec71be47d4b84b341728e6e49b5e3",
+        true
+      ],
+      [
+        "eea8298f-db2b-4d2d-922c-c879cee6cda7",
+        "2026-10-03T17:46:46.87627Z",
+        "route_delete",
+        "5e01199cfbb4416295881d96dcc299e2",
+        true
+      ],
+      [
+        "08b73f17-c536-49b8-837a-4c28dfa7c930",
+        "2026-10-03T17:46:47.110589Z",
+        "route_delete",
+        "3cdc33aea80b44b0bb2e4e3e9920e673",
+        true
+      ],
+      [
+        "047a5a1b-766e-4fbb-8048-baf3fb60cf18",
+        "2026-10-03T17:46:47.347964Z",
+        "route_delete",
+        "f55704963efd4cdebeb9ad69f7a383c9",
+        true
+      ],
+      [
+        "ce390664-03a6-42fc-9922-9117ae8079ef",
+        "2026-10-03T17:53:43.802037Z",
+        "script_deploy",
+        "pino-web",
+        true
+      ],
+      [
+        "420c4ad9-3ca2-4626-ac82-dee29309997c",
+        "2026-10-03T17:53:49.043239Z",
+        "script_deploy",
+        "pino-web",
+        true
+      ],
+      [
+        "57f41a57-7673-42d7-a0f7-da510d14ef57",
+        "2026-10-03T17:56:38.185405Z",
+        "script_deploy",
+        "pino-web",
+        true
+      ]
+    ],
+    "deployments": [
+      [
+        "8368ee17-e971-492e-bd3d-e42b5202ae5c",
+        "2026-09-25T03:55:57.676321Z",
+        "aaa22cca-be60-4b11-bfb1-5afff1bc3109",
+        100,
+        "PINO_WEB_PRODUCTION_RELEASE:43af9c16ff658ecf440f4892c9f4de96e3a072d9:36092056025:1:676088bb-ed0b-4763-9091-3f8366f67de6"
+      ],
+      [
+        "8369db24-93bd-4169-8c94-0b0600cc2378",
+        "2026-10-03T17:42:23.752479Z",
+        "b0559801-95ba-4816-9dcd-75ca632a6ee5",
+        100,
+        "PINO_WEB_PRODUCTION_RELEASE:65b0e0869325613d0b9ef92ecd3b9586e603dc81:37141123123:1:a33b538e-e637-4695-a9fe-90735fc85849"
+      ],
+      [
+        "e0fb7404-705f-4016-90cb-0fee26074acd",
+        "2026-10-03T17:42:27.70938Z",
+        "aaa22cca-be60-4b11-bfb1-5afff1bc3109",
+        100,
+        ""
+      ],
+      [
+        "c01dd7a6-a046-4c53-b17e-ec1a1d8b8ac9",
+        "2026-10-03T17:53:43.757124Z",
+        "b0559801-95ba-4816-9dcd-75ca632a6ee5",
+        100,
+        "PINO_WEB_PRODUCTION_RELEASE:65b0e0869325613d0b9ef92ecd3b9586e603dc81:37141806644:1:fb17c35f-eaa0-408d-a9f8-7e18758376fb"
+      ],
+      [
+        "92564bbd-ed26-4077-a615-9dab0735fef5",
+        "2026-10-03T17:53:48.997634Z",
+        "aaa22cca-be60-4b11-bfb1-5afff1bc3109",
+        100,
+        ""
+      ],
+      [
+        "7f699b67-4162-4931-9492-6321bb02fff3",
+        "2026-10-03T17:56:38.144939Z",
+        "b0559801-95ba-4816-9dcd-75ca632a6ee5",
+        100,
+        "RC web005 exact candidate restore after verified route transition"
+      ],
+      [
+        "1755659a-d55e-4f64-a9f4-4cec678d7de9",
+        "2026-10-04T01:54:38.722659Z",
+        "c91297a3-1a2e-412b-b18f-4f84929df0bd",
+        100,
+        "PINO_WEB_PRODUCTION_RELEASE:5b027f525e05dddb10a657ff28d787e8c0478838:37169151032:1:4e503c7e-e72d-4f2a-9b9e-c2847292bda5"
+      ]
+    ],
+    "routes": [
+      [
+        "28c6e8e6d23b40f2ae404adcd1a4e841",
+        "pinohouse.art/*",
+        "pino-web"
+      ],
+      [
+        "ae4f5977bb8e4d4ba5887ab8de369ba1",
+        "www.pinohouse.art/*",
+        "pino-web"
+      ]
+    ],
+    "currentAtObservation": {
+      "deployment": "1755659a-d55e-4f64-a9f4-4cec678d7de9",
+      "version": "c91297a3-1a2e-412b-b18f-4f84929df0bd",
+      "percentage": 100
+    },
+    "limitation": "Audit route oldValue/newValue were empty. No route write in either exact failed job window; 8 successful route changes between jobs; both created canonical route IDs independently read back at observation. Historical reconciliation only, not continuous isolation/current release preflight."
+  }
+}

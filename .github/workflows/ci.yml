@@ -32,7 +32,7 @@ jobs:
       - name: Full Web regression (same as Staging)
         run: bun run test
       - name: Production release boundary contract tests
-        run: node --test --experimental-strip-types scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs scripts/assert-web-preview-static-html.test.mjs scripts/verify-web-staging-smoke.test.mjs scripts/assert-piner-retired-toppi-authority.test.mjs
+        run: node --test --experimental-strip-types scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs scripts/assert-web-preview-static-html.test.mjs scripts/verify-web-staging-smoke.test.mjs scripts/assert-piner-retired-toppi-authority.test.mjs scripts/release-recovery-journal.test.mjs
       - name: Build
         run: bun run build
       - name: Verify public preview privacy in exported HTML

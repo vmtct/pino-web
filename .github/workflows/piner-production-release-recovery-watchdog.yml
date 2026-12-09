@@ -43,25 +43,36 @@ jobs:
           issue="$(sed -nE "s/^Piner production release \#([1-9][0-9]*) @ ${sha}$/\1/p" <<<"$display")"
           [ -n "$issue" ] || { echo "Cannot resolve Piner release issue from canonical run-name" >&2; exit 1; }
           comments="$(gh api --paginate --slurp "/repos/${repo}/issues/${issue}/comments?per_page=100")"
-          marker="$(jq -c --arg run "$run_id" --arg attempt "$run_attempt" '[.[][] | select(.user.login=="github-actions[bot]" and ((.body // "") | startswith("PINO_PINER_PRODUCTION_RELEASE: **RECOVERY_ARMED**")) and ((.body // "") | contains("Workflow run: " + $run)) and ((.body // "") | contains("Workflow attempt: " + $attempt)))] | sort_by(.created_at) | last // empty' <<<"$comments")"
-          [ -n "$marker" ] || { echo "No durable Piner traffic recovery marker; no promotion was authorized"; exit 0; }
-          terminal="$(jq -c --arg run "$run_id" --arg attempt "$run_attempt" '[.[][] | select(.user.login=="github-actions[bot]" and ((.body // "") | startswith("PINER_PRODUCTION_RELEASE: **FAIL_SAFE**")) and ((.body // "") | contains("Workflow run: " + $run)) and ((.body // "") | contains("Workflow attempt: " + $attempt)) and (((.body // "") | contains("version was restored")) or ((.body // "") | contains("baseline remained active"))))] | last // empty' <<<"$comments")"
-          if [ -n "$terminal" ]; then
-            gh issue comment "$issue" --repo "$repo" --body "PINER_PRODUCTION_RELEASE: **WATCHDOG_RECOVERY_CONFIRMED**\n\nWorkflow run: ${run_id}\nWorkflow attempt: ${run_attempt}\nIndependent watchdog confirmed same-run rollback receipt; no second traffic mutation was attempted."
-            exit 0
-          fi
-          body="$(jq -r '.body | gsub("\\\\n"; "\n")' <<<"$marker")"
-          old_deployment="$(sed -nE 's/^Old deployment ID:[[:space:]]*([0-9a-f-]{36})[[:space:]]*$/\1/p' <<<"$body")"
-          old_version="$(sed -nE 's/^Old version ID:[[:space:]]*([0-9a-f-]{36})[[:space:]]*$/\1/p' <<<"$body")"
-          candidate_version="$(sed -nE 's/^Candidate version ID:[[:space:]]*([0-9a-f-]{36})[[:space:]]*$/\1/p' <<<"$body")"
-          deployment_marker="$(sed -nE 's/^Deployment marker:[[:space:]]*(PINO_PINER_PRODUCTION_RELEASE:[^[:space:]]+)[[:space:]]*$/\1/p' <<<"$body")"
-          [ -n "$old_deployment" ] && [ -n "$old_version" ] && [ -n "$candidate_version" ] && [ -n "$deployment_marker" ] || { echo "Malformed Piner recovery marker" >&2; exit 1; }
+          terminal_prefix=PINER_PRODUCTION_RELEASE
+          journal="$(printf '%s' "$comments" | node scripts/release-recovery-journal.mjs inspect piner "$run_id" "$run_attempt" "$sha")"
+          journal_state="$(jq -er '.state' <<<"$journal")"
+          case "$journal_state" in
+            NO_ARM) echo "No durable mutation arm; no watchdog mutation admitted"; exit 0 ;;
+            RECOVERED) echo "Exact same-attempt recovery already recorded; no replay"; exit 0 ;;
+            ROLLBACK_REPORTED)
+              gh issue comment "$issue" --repo "$repo" --body "${terminal_prefix}: **WATCHDOG_RECOVERY_CONFIRMED**\n\nWorkflow run: ${run_id}\nWorkflow attempt: ${run_attempt}\nIndependent watchdog confirmed same-run rollback receipt; no second traffic mutation was attempted."
+              exit 0 ;;
+            HOLD)
+              if ! jq -e '.receipts[] | select(.status=="WATCHDOG_HOLD")' <<<"$journal" >/dev/null; then
+                gh issue comment "$issue" --repo "$repo" --body "${terminal_prefix}: **WATCHDOG_HOLD**\n\nWorkflow run: ${run_id}\nWorkflow attempt: ${run_attempt}\nExact journal or route recovery authority is unresolved; no watchdog mutation was attempted."
+              fi
+              echo "Unresolved exact recovery journal; refusing replay" >&2; exit 1 ;;
+            ARMED) ;;
+            *) echo "Unexpected recovery state" >&2; exit 1 ;;
+          esac
+          old_deployment="$(jq -er '.arm.oldDeployment' <<<"$journal")"
+          old_version="$(jq -er '.arm.oldVersion' <<<"$journal")"
+          candidate_version="$(jq -er '.arm.candidateVersion' <<<"$journal")"
+          deployment_marker="$(jq -er '.arm.marker' <<<"$journal")"
           overlap_clear=0
           for _ in $(seq 1 12); do
             if bash scripts/assert-no-core-verification-in-flight.sh; then overlap_clear=1; break; fi
             sleep 5
           done
           [ "$overlap_clear" -eq 1 ] || { echo "Core production mutation/recovery remained active; refusing overlapping Piner recovery" >&2; exit 1; }
+          fresh_comments="$(gh api --paginate --slurp "/repos/${repo}/issues/${issue}/comments?per_page=100")"
+          fresh_journal="$(printf '%s' "$fresh_comments" | node scripts/release-recovery-journal.mjs inspect piner "$run_id" "$run_attempt" "$sha")"
+          [ "$fresh_journal" = "$journal" ] || { echo "Recovery journal changed before mutation; refusing replay" >&2; exit 1; }
           set +e
           result="$(bash scripts/recover-worker-promotion.sh 'piner' "$old_deployment" "$old_version" "$candidate_version" "$deployment_marker" 'web' 2>&1)"
           rc=$?

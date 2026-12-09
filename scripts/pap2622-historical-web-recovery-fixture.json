@@ -1,0 +1,203 @@
+[
+    {
+        "issue":  "134",
+        "run":  {
+                    "id":  37141123123,
+                    "run_attempt":  1,
+                    "head_sha":  "65b0e0869325613d0b9ef92ecd3b9586e603dc81",
+                    "display_title":  "Web production release #134 @ 65b0e0869325613d0b9ef92ecd3b9586e603dc81",
+                    "workflow_id":  346524074,
+                    "path":  ".github/workflows/production-release.yml",
+                    "event":  "issues",
+                    "status":  "completed",
+                    "conclusion":  "failure"
+                },
+        "jobs":  {
+                     "jobs":  [
+                                  {
+                                      "id":  111255599071,
+                                      "name":  "release",
+                                      "status":  "completed",
+                                      "conclusion":  "failure",
+                                      "started_at":  "2026-10-03T17:36:22Z",
+                                      "completed_at":  "2026-10-03T17:42:32Z",
+                                      "steps":  [
+                                                    {
+                                                        "name":  "Validate Founder release request",
+                                                        "conclusion":  "success",
+                                                        "started_at":  "2026-10-03T17:36:26Z",
+                                                        "completed_at":  "2026-10-03T17:36:50Z"
+                                                    },
+                                                    {
+                                                        "name":  "Promote exact tagged candidate",
+                                                        "conclusion":  "failure",
+                                                        "started_at":  "2026-10-03T17:37:15Z",
+                                                        "completed_at":  "2026-10-03T17:42:29Z"
+                                                    }
+                                                ]
+                                  }
+                              ],
+                     "total_count":  1
+                 },
+        "comments":  [
+                         {
+                             "id":  5971771434,
+                             "created_at":  "2026-10-03T17:42:21Z",
+                             "updated_at":  "2026-10-03T17:42:21Z",
+                             "user":  {
+                                          "login":  "github-actions[bot]"
+                                      },
+                             "body":  "PINO_WEB_PRODUCTION_RELEASE: **RECOVERY_ARMED**\\n\\nWorkflow run: 37141123123\\nWorkflow attempt: 1\\nSource SHA: 65b0e0869325613d0b9ef92ecd3b9586e603dc81\\nOld deployment ID: 8368ee17-e971-492e-bd3d-e42b5202ae5c\\nOld version ID: aaa22cca-be60-4b11-bfb1-5afff1bc3109\\nCandidate version ID: b0559801-95ba-4816-9dcd-75ca632a6ee5\\nDeployment marker: PINO_WEB_PRODUCTION_RELEASE:65b0e0869325613d0b9ef92ecd3b9586e603dc81:37141123123:1:a33b538e-e637-4695-a9fe-90735fc85849\\n\\nIndependent recovery identity persisted before traffic mutation."
+                         },
+                         {
+                             "id":  5971772335,
+                             "created_at":  "2026-10-03T17:42:28Z",
+                             "updated_at":  "2026-10-03T17:42:28Z",
+                             "user":  {
+                                          "login":  "github-actions[bot]"
+                                      },
+                             "body":  "WEB_PRODUCTION_RELEASE: **FAIL_SAFE**\\n\\nWorkflow run: 37141123123\\nWorkflow attempt: 1\\n\\nCanonical pinohouse.art route transition failed.\\n\\nRun-owned Web version and route mutations were restored, or their exact prior baseline remained active.\\n\\nNo binding, secret, D1, or application-data mutation was authorized."
+                         },
+                         {
+                             "id":  5971806313,
+                             "created_at":  "2026-10-03T17:46:40Z",
+                             "updated_at":  "2026-10-03T17:46:40Z",
+                             "user":  {
+                                          "login":  "github-actions[bot]"
+                                      },
+                             "body":  "WEB_PRODUCTION_RELEASE: **WATCHDOG_HOLD**\\n\\nWorkflow run: 37141123123\\nWorkflow attempt: 1\\nRecovery refused because exact failed-promotion ownership could not be proven (REFUSE_OWNERSHIP). No traffic was overwritten."
+                         }
+                     ]
+    },
+    {
+        "issue":  "135",
+        "run":  {
+                    "id":  37141806644,
+                    "run_attempt":  1,
+                    "head_sha":  "65b0e0869325613d0b9ef92ecd3b9586e603dc81",
+                    "display_title":  "Web production release #135 @ 65b0e0869325613d0b9ef92ecd3b9586e603dc81",
+                    "workflow_id":  346524074,
+                    "path":  ".github/workflows/production-release.yml",
+                    "event":  "issues",
+                    "status":  "completed",
+                    "conclusion":  "failure"
+                },
+        "jobs":  {
+                     "jobs":  [
+                                  {
+                                      "id":  111257630529,
+                                      "name":  "release",
+                                      "status":  "completed",
+                                      "conclusion":  "failure",
+                                      "started_at":  "2026-10-03T17:47:34Z",
+                                      "completed_at":  "2026-10-03T17:53:53Z",
+                                      "steps":  [
+                                                    {
+                                                        "name":  "Validate Founder release request",
+                                                        "conclusion":  "success",
+                                                        "started_at":  "2026-10-03T17:47:36Z",
+                                                        "completed_at":  "2026-10-03T17:47:58Z"
+                                                    },
+                                                    {
+                                                        "name":  "Promote exact tagged candidate",
+                                                        "conclusion":  "failure",
+                                                        "started_at":  "2026-10-03T17:48:25Z",
+                                                        "completed_at":  "2026-10-03T17:53:50Z"
+                                                    }
+                                                ]
+                                  }
+                              ],
+                     "total_count":  1
+                 },
+        "comments":  [
+                         {
+                             "id":  5971865910,
+                             "created_at":  "2026-10-03T17:53:41Z",
+                             "updated_at":  "2026-10-03T17:53:41Z",
+                             "user":  {
+                                          "login":  "github-actions[bot]"
+                                      },
+                             "body":  "PINO_WEB_PRODUCTION_RELEASE: **RECOVERY_ARMED**\\n\\nWorkflow run: 37141806644\\nWorkflow attempt: 1\\nSource SHA: 65b0e0869325613d0b9ef92ecd3b9586e603dc81\\nOld deployment ID: e0fb7404-705f-4016-90cb-0fee26074acd\\nOld version ID: aaa22cca-be60-4b11-bfb1-5afff1bc3109\\nCandidate version ID: b0559801-95ba-4816-9dcd-75ca632a6ee5\\nDeployment marker: PINO_WEB_PRODUCTION_RELEASE:65b0e0869325613d0b9ef92ecd3b9586e603dc81:37141806644:1:fb17c35f-eaa0-408d-a9f8-7e18758376fb\\n\\nIndependent recovery identity persisted before traffic mutation."
+                         },
+                         {
+                             "id":  5971867406,
+                             "created_at":  "2026-10-03T17:53:50Z",
+                             "updated_at":  "2026-10-03T17:53:50Z",
+                             "user":  {
+                                          "login":  "github-actions[bot]"
+                                      },
+                             "body":  "WEB_PRODUCTION_RELEASE: **FAIL_SAFE**\\n\\nWorkflow run: 37141806644\\nWorkflow attempt: 1\\n\\nPublic production route https://pinohouse.art/policy failed with HTTP 404.\\n\\nRun-owned Web version and route mutations were restored, or their exact prior baseline remained active.\\n\\nNo binding, secret, D1, or application-data mutation was authorized."
+                         },
+                         {
+                             "id":  5971907459,
+                             "created_at":  "2026-10-03T17:57:49Z",
+                             "updated_at":  "2026-10-03T17:57:49Z",
+                             "user":  {
+                                          "login":  "github-actions[bot]"
+                                      },
+                             "body":  "WEB_PRODUCTION_RELEASE: **WATCHDOG_HOLD**\\n\\nWorkflow run: 37141806644\\nWorkflow attempt: 1\\nRecovery refused because exact failed-promotion ownership could not be proven (REFUSE_OWNERSHIP). No traffic was overwritten."
+                         }
+                     ]
+    },
+    {
+        "issue":  "138",
+        "run":  {
+                    "id":  37169151032,
+                    "run_attempt":  1,
+                    "head_sha":  "5b027f525e05dddb10a657ff28d787e8c0478838",
+                    "display_title":  "Web production release #138 @ 5b027f525e05dddb10a657ff28d787e8c0478838",
+                    "workflow_id":  346524074,
+                    "path":  ".github/workflows/production-release.yml",
+                    "event":  "issues",
+                    "status":  "completed",
+                    "conclusion":  "success"
+                },
+        "jobs":  {
+                     "jobs":  [
+                                  {
+                                      "id":  111338364045,
+                                      "name":  "release",
+                                      "status":  "completed",
+                                      "conclusion":  "success",
+                                      "started_at":  "2026-10-04T01:49:09Z",
+                                      "completed_at":  "2026-10-04T01:55:08Z",
+                                      "steps":  [
+                                                    {
+                                                        "name":  "Validate Founder release request",
+                                                        "conclusion":  "success",
+                                                        "started_at":  "2026-10-04T01:49:12Z",
+                                                        "completed_at":  "2026-10-04T01:49:39Z"
+                                                    },
+                                                    {
+                                                        "name":  "Promote exact tagged candidate",
+                                                        "conclusion":  "success",
+                                                        "started_at":  "2026-10-04T01:50:15Z",
+                                                        "completed_at":  "2026-10-04T01:55:06Z"
+                                                    }
+                                                ]
+                                  }
+                              ],
+                     "total_count":  1
+                 },
+        "comments":  [
+                         {
+                             "id":  5975560513,
+                             "created_at":  "2026-10-04T01:54:36Z",
+                             "updated_at":  "2026-10-04T01:54:36Z",
+                             "user":  {
+                                          "login":  "github-actions[bot]"
+                                      },
+                             "body":  "PINO_WEB_PRODUCTION_RELEASE: **RECOVERY_ARMED**\\n\\nWorkflow run: 37169151032\\nWorkflow attempt: 1\\nSource SHA: 5b027f525e05dddb10a657ff28d787e8c0478838\\nOld deployment ID: 7f699b67-4162-4931-9492-6321bb02fff3\\nOld version ID: b0559801-95ba-4816-9dcd-75ca632a6ee5\\nCandidate version ID: c91297a3-1a2e-412b-b18f-4f84929df0bd\\nDeployment marker: PINO_WEB_PRODUCTION_RELEASE:5b027f525e05dddb10a657ff28d787e8c0478838:37169151032:1:4e503c7e-e72d-4f2a-9b9e-c2847292bda5\\n\\nIndependent recovery identity persisted before traffic mutation."
+                         },
+                         {
+                             "id":  5975563634,
+                             "created_at":  "2026-10-04T01:55:06Z",
+                             "updated_at":  "2026-10-04T01:55:06Z",
+                             "user":  {
+                                          "login":  "github-actions[bot]"
+                                      },
+                             "body":  "WEB_PRODUCTION_RELEASE: **PASS**\\n\\n- Web source: 5b027f525e05dddb10a657ff28d787e8c0478838\\n- Workflow run: 37169151032\\n- Workflow attempt: 1\\n- Authorization body hash: 05ef5ca7e74f02221a3d036e5eb9d65bba3e1f95c3e5ba64b13d1d4f2220a76e\\n- Release mode: PROMOTION\\n- Prior canonical Web release issue/run: none / none\\n- External Web build UUID: 64e744fc-9f46-42bb-9c66-6c959adb430e\\n- Canonical Cloudflare candidate version: c91297a3-1a2e-412b-b18f-4f84929df0bd\\n- Canonical candidate message: pino-web candidate 5b027f525e05dddb10a657ff28d787e8c0478838\\n- Core release issue/run: #1526 / 37136645496\\n- Core source: 4c517a42313fd8de294576540fd35fbf9f6f85a0\\n- Core version: ec3364b6-d4e2-45d5-80cd-cc008a59c444\\n- Core deployment: 30f9ce5e-c8bf-4c31-ae94-da470d2a6397\\n- Worker version: c91297a3-1a2e-412b-b18f-4f84929df0bd\\n- Deployment ID: 1755659a-d55e-4f64-a9f4-4cec678d7de9\\n- Traffic: 100%\\n- CI: successful main run required\\n- Provenance: merged PR into main required\\n- Candidate: exact immutable version from canonical Cloudflare Workers Build check\\n- Candidate preview exact-SHA/Core smoke: PASS\\n- Production config: approved full-domain pinohouse.art route retirement transition\\n- Web-\u003eCore production Open Studio proxy: PASS\\n- pinohouse.art/www homepage + legal + learning surfaces routed ingress: PASS\\n- pinohouse.art/www immutable Next static assets through canonical route: PASS\\n\\nNo binding, secret, D1, or application-data mutation was performed; route mutation was bounded, receipt-backed, and rollback-capable."
+                         }
+                     ]
+    }
+]

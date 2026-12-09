@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 const r=(p:string)=>readFileSync(p,"utf8");
 const flow=r(".github/workflows/piner-production-release.yml");
 const watch=r(".github/workflows/piner-production-release-recovery-watchdog.yml");
-const unresolved=r("scripts/assert-no-unresolved-recovery.sh");
+const unresolved=r("scripts/release-recovery-journal.mjs");
 const coreAuthority=r("scripts/assert-core-provider-authority.sh");
 const toppiAuthority=r("scripts/assert-piner-retired-toppi-authority.mjs");
 
@@ -119,10 +119,10 @@ test("H7 Core provider authority ignores skipped unrelated issue runs but preser
 });
 
 test("H7 R005 Piner hard-kill recovery is durable and cross-fenced",()=>{
-  for(const token of ["Piner Production Release","run_attempt","Workflow attempt:","PINO_PINER_PRODUCTION_RELEASE: **RECOVERY_ARMED**","recover-worker-promotion.sh 'piner'","WATCHDOG_RECOVERED"]) assert.ok(watch.includes(token),token);
+  for(const token of ["Piner Production Release","run_attempt","Workflow attempt:","release-recovery-journal.mjs inspect piner","recover-worker-promotion.sh 'piner'","WATCHDOG_RECOVERED"]) assert.ok(watch.includes(token),token);
   assert.match(watch, /CORE_RELEASE_GH_TOKEN: \$\{\{ secrets\.PINO_CORE_RELEASE_READ_TOKEN \}\}/);
   assert.match(watch,/group: web-production-release-recovery/);
   assert.match(unresolved,/piner-production-release\.yml/);
-  assert.match(unresolved,/PINO_PINER_PRODUCTION_RELEASE/);
+  assert.match(unresolved,/parseArm/);
   assert.match(unresolved,/PINER_PRODUCTION_RELEASE/);
 });
