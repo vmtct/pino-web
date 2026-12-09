@@ -60,7 +60,8 @@ jobs:
           mapfile -t core_run_lines < <(printf '%s\n' "$ISSUE_BODY" | sed -nE 's/^CORE_RELEASE_RUN_ID:[[:space:]]*([1-9][0-9]*)[[:space:]]*$/\1/p')
           [ "${#core_issue_lines[@]}" -eq 1 ] && [ "${#core_run_lines[@]}" -eq 1 ] || fail_request "Issue body must bind exactly one Core release issue and run."
           [ -n "${CORE_RELEASE_GH_TOKEN:-}" ] || fail_request "PINO_CORE_RELEASE_READ_TOKEN unavailable for private Core authority."
-          core_authority="$(bash scripts/assert-core-provider-authority.sh "${core_issue_lines[0]}" "${core_run_lines[0]}")" || fail_request "Selected Core release/provider authority is invalid or superseded."
+          core_mode="$(printf '%s' "$ISSUE_BODY" | node scripts/assert-web-core-release-authority.mjs --parse-mode)" || fail_request "Invalid or ambiguous Core authority mode."
+          core_authority="$(node scripts/assert-web-core-release-authority.mjs "$core_mode" HOSTED "${core_issue_lines[0]}" "${core_run_lines[0]}")" || fail_request "Selected Core release/provider authority is invalid or superseded."
           core_sha="$(jq -r '.sha' <<<"$core_authority")"; core_version="$(jq -r '.version' <<<"$core_authority")"; core_deployment="$(jq -r '.deployment' <<<"$core_authority")"
 
           main_sha="$(gh api "/repos/${repo}/git/ref/heads/main" --jq '.object.sha')" \
@@ -92,7 +93,7 @@ jobs:
           echo "web_candidate_preview=$web_candidate_preview" >> "$GITHUB_OUTPUT"
           echo "core_release_issue=${core_issue_lines[0]}" >> "$GITHUB_OUTPUT"
           echo "core_release_run=${core_run_lines[0]}" >> "$GITHUB_OUTPUT"
-          { echo "WEB_SHA=$web_sha"; echo "WEB_BUILD_UUID=$web_build_uuid"; echo "WEB_CANDIDATE_VERSION=$web_candidate_version"; echo "WEB_CANDIDATE_PREVIEW=$web_candidate_preview"; echo "CORE_SHA=$core_sha"; echo "CORE_VERSION=$core_version"; echo "CORE_DEPLOYMENT_ID=$core_deployment"; echo "CORE_RELEASE_ISSUE=${core_issue_lines[0]}"; echo "CORE_RELEASE_RUN_ID=${core_run_lines[0]}"; } >> "$GITHUB_ENV"
+          { echo "WEB_SHA=$web_sha"; echo "WEB_BUILD_UUID=$web_build_uuid"; echo "WEB_CANDIDATE_VERSION=$web_candidate_version"; echo "WEB_CANDIDATE_PREVIEW=$web_candidate_preview"; echo "CORE_SHA=$core_sha"; echo "CORE_VERSION=$core_version"; echo "CORE_DEPLOYMENT_ID=$core_deployment"; echo "CORE_AUTHORITY_MODE=$core_mode"; echo "CORE_RELEASE_ISSUE=${core_issue_lines[0]}"; echo "CORE_RELEASE_RUN_ID=${core_run_lines[0]}"; } >> "$GITHUB_ENV"
 
       - name: Check out exact approved main SHA
         uses: actions/checkout@v4
@@ -114,7 +115,7 @@ jobs:
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile
           bun run typecheck
-          node --test --experimental-strip-types test/production-release-governance.test.ts
+          node --test --experimental-strip-types test/production-release-governance.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs
           bun run build
 
       - name: Promote exact tagged candidate
@@ -295,6 +296,12 @@ jobs:
             fi
           fi
 
+          assert_current_core_authority() {
+            local current_authority
+            current_authority="$(node scripts/assert-web-core-release-authority.mjs "$CORE_AUTHORITY_MODE" LIVE "$CORE_RELEASE_ISSUE" "$CORE_RELEASE_RUN_ID")" || return 1
+            jq -e --arg sha "$CORE_SHA" --arg version "$CORE_VERSION" --arg deployment "$CORE_DEPLOYMENT_ID" '.sha==$sha and .version==$version and .deployment==$deployment' <<<"$current_authority" >/dev/null
+          }
+          assert_current_core_authority || fail "Core provider authority drifted before release boundary."
           deployments_predeploy="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/${WEB_WORKER}/deployments" "${auth[@]}")" || fail "Cannot re-read Web deployment immediately before release boundary."
           [ "$(jq -r '.result.deployments[0].id // empty' <<<"$deployments_predeploy")" = "$old_deployment_id" ] || fail "Web deployment drifted after preflight and before release boundary."
           [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage == 100) | .version_id // empty' <<<"$deployments_predeploy" | head -1)" = "$old_version" ] || fail "Web version drifted after preflight and before release boundary."
@@ -367,7 +374,7 @@ jobs:
           fi
 
           bash scripts/assert-live-issue-authority.sh "$repo" "$ISSUE_NUMBER" "[GPT] Web production release" "$AUTH_BODY_HASH"
-          bash scripts/assert-core-provider-authority.sh "$CORE_RELEASE_ISSUE" "$CORE_RELEASE_RUN_ID" >/dev/null || fail "Core provider authority drifted before terminal PASS."
+          assert_current_core_authority || fail "Core provider authority drifted before terminal PASS."
           core_final="$(curl -fsS "${api}/accounts/${CF_ACCOUNT_ID}/workers/scripts/pino-core/deployments" "${auth[@]}")" || fail "Cannot re-read Core provider before terminal PASS."
           [ "$(jq -r '.result.deployments[0].id // empty' <<<"$core_final")" = "$CORE_DEPLOYMENT_ID" ] && [ "$(jq -r '.result.deployments[0].versions[]? | select(.percentage==100) | .version_id // empty' <<<"$core_final" | head -1)" = "$CORE_VERSION" ] || fail "Core provider changed during Web release."
           promotion_attempted=0

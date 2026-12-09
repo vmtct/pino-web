@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 export function decideProductionRollback(input = {}) {
   const text = (value) => typeof value === "string" ? value.trim() : "";
   const oldDeploymentId = text(input.oldDeploymentId);
@@ -18,7 +20,7 @@ export function decideProductionRollback(input = {}) {
   if (currentVersion === oldVersion) return currentDeploymentId === oldDeploymentId ? "NOOP" : "REFUSE";
   return "REFUSE";
 }
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   let input;
   try { input = JSON.parse(process.argv[2] ?? "{}"); } catch { process.exitCode = 2; }
   if (input) process.stdout.write(`${decideProductionRollback(input)}\n`);

@@ -30,7 +30,7 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
       - name: Production release boundary contract tests
-        run: node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts
+        run: node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs
       - name: Build
         run: bun run build
 
