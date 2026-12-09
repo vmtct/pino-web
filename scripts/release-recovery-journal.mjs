@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { historicalWebRunIds, verifyHistoricalWebDispositions } from './web-historical-recovery-reconciliation.mjs';
 
 const REPO = 'vmtct/pino-web';
 const surfaces = {
@@ -171,6 +172,7 @@ function ghGet(path, paginated=false) {
 const commentPages = issue => ghGet('/repos/'+REPO+'/issues/'+issue+'/comments?per_page=100',true);
 export function scanHistory(get=ghGet) {
   const outcomes = [];
+  const historical = [];
   for (const [surface,s] of Object.entries(surfaces)) {
     const runs = pagesArray(get('/repos/'+REPO+'/actions/workflows/'+s.workflow+'/runs?event=issues&status=completed&per_page=100',true),'workflow_runs');
     for (const run of runs) {
@@ -191,8 +193,31 @@ export function scanHistory(get=ghGet) {
         let outcome;
         try { outcome=classifyAttempt(cs,identity,a.conclusion); }
         catch(e) { outcome={state:'HOLD',reason:String(e.message)}; }
-        outcomes.push({surface,issue:m[1],run:id,attempt:i,conclusion:a.conclusion,...outcome});
+        const entry={surface,issue:m[1],run:id,attempt:i,conclusion:a.conclusion,...outcome};
+        outcomes.push(entry);
+        if (surface==='web' && historicalWebRunIds.includes(id)) {
+          let records;
+          try { records=recordsFor(cs,identity); } catch { records=null; }
+          historical.push({identity,run,attempt:a,issue:m[1],records,outcome:entry});
+        }
       }
+    }
+  }
+  // The historic exception is evidence-bound and available ONLY to the complete
+  // read-only history scan. Live watchdog inspect always returns the original HOLD.
+  if (historical.length || get===ghGet) {
+    try {
+      const dispositions=verifyHistoricalWebDispositions(historical,get);
+      for (const disposition of dispositions) {
+        const entry=outcomes.find(r=>r.surface==='web'&&r.run===disposition.run&&r.attempt===disposition.attempt);
+        assert.equal(entry.state,'HOLD');
+        entry.originalState='HOLD';
+        entry.state='RECONCILED_HISTORICAL_HOLD';
+        entry.reason='Founder-approved exact historical provider/receipt reconciliation; no replay authority';
+        entry.disposition=disposition;
+      }
+    } catch(e) {
+      outcomes.push({surface:'web',state:'HOLD',reason:'historical disposition evidence mismatch: '+e.message});
     }
   }
   return outcomes;
@@ -214,8 +239,8 @@ function main() {
   const [mode,surface,run,attempt,sha,issue]=process.argv.slice(2);
   if (mode==='scan') {
     const results=scanHistory();
-    const blockers=results.filter(r=>!['NO_ARM','SUCCESS','RECOVERED'].includes(r.state));
-    process.stdout.write(JSON.stringify({attempts:results.length,states:results.reduce((o,r)=>(o[r.state]=(o[r.state]??0)+1,o),{}),blockers})+'\n');
+    const blockers=results.filter(r=>!['NO_ARM','SUCCESS','RECOVERED','RECONCILED_HISTORICAL_HOLD'].includes(r.state));
+    process.stdout.write(JSON.stringify({attempts:results.length,states:results.reduce((o,r)=>(o[r.state]=(o[r.state]??0)+1,o),{}),dispositions:results.filter(r=>r.state==='RECONCILED_HISTORICAL_HOLD').map(r=>r.disposition),blockers})+'\n');
     if (blockers.length) process.exitCode=1;
     return;
   }

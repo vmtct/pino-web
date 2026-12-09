@@ -134,3 +134,53 @@ test('release workflows read back durable arm before mutation, route arm before 
     }
   }
 });
+
+
+const exactHistoricalFixture=()=>JSON.parse(readFileSync(new URL('./pap2622-historical-web-recovery-fixture.json',import.meta.url),'utf8'));
+function historicalScan(data) {
+  return scanHistory((path,paginated)=>{
+    if(path.includes('piner-production-release.yml/runs'))return [{total_count:0,workflow_runs:[]}];
+    if(path.includes('production-release.yml/runs'))return [{total_count:data.length,workflow_runs:data.map(x=>x.run)}];
+    const entry=data.find(x=>path.includes('/issues/'+x.issue+'/')||path.includes('/runs/'+x.run.id+'/'));
+    if(!entry)throw Error('unexpected historical read '+path);
+    if(path.includes('/comments?'))return [entry.comments];
+    if(path.includes('/jobs?'))return entry.jobs;
+    if(path.includes('/attempts/'))return {...entry.run,run_attempt:Number(path.split('/').at(-1))};
+    throw Error('unexpected historical read '+path);
+  });
+}
+test('exact Founder historical disposition closes only both verified failures and retains original watchdog HOLD',()=>{
+  const data=exactHistoricalFixture();
+  const out=historicalScan(data);
+  assert.deepEqual(out.map(x=>x.state),['RECONCILED_HISTORICAL_HOLD','RECONCILED_HISTORICAL_HOLD','SUCCESS']);
+  assert.deepEqual(out.slice(0,2).map(x=>x.disposition.originalHold),[5971806313,5971907459]);
+  assert.ok(out.slice(0,2).every(x=>x.originalState==='HOLD'&&x.disposition.approval==='PROD-202612091451-PAP2622-FOUNDER-DISPOSITION-APPROVAL'));
+  for(const x of data.slice(0,2)) {
+    const i={surface:'web',run:String(x.run.id),attempt:'1',sha:x.run.head_sha};
+    assert.equal(classifyAttempt(x.comments,i,'failure').state,'HOLD');
+    assert.throws(()=>verifyArmReadback(x.comments,i,x.comments[0].body));
+  }
+});
+test('historical disposition fails closed on missing, edited, added or reordered evidence, successor and job drift',()=>{
+  const variants=[
+    x=>x.splice(1,1),
+    x=>x.pop(),
+    x=>x[0].comments.pop(),
+    x=>x[0].comments[1].body+=' changed',
+    x=>x[1].comments[2].updated_at='2026-12-09T00:00:00Z',
+    x=>x[0].comments[2].created_at=x[0].comments[2].updated_at='2026-10-03T17:42:25Z',
+    x=>x[0].comments.push({...x[0].comments[2],id:5971806314}),
+    x=>x[0].jobs.jobs[0].completed_at='2026-10-03T17:46:30Z',
+    x=>x[1].jobs.jobs[0].steps[0].conclusion='failure',
+    x=>x[1].run.workflow_id++,
+    x=>x[2].comments[1].body+=' changed',
+    x=>x[0].run.run_attempt=2,
+  ];
+  for(const alter of variants) {
+    const data=exactHistoricalFixture();
+    alter(data);
+    const out=historicalScan(data);
+    assert.ok(out.some(x=>x.state==='HOLD'));
+    assert.ok(!out.some(x=>x.state==='RECONCILED_HISTORICAL_HOLD'));
+  }
+});
