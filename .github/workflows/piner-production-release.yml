@@ -86,7 +86,8 @@ jobs:
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile
           bun run typecheck
-          node --test --experimental-strip-types test/production-release-governance.test.ts test/h7-remediation.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs scripts/assert-piner-retired-toppi-authority.test.mjs test/piner-toppi-adapter.test.ts
+          bun run test
+          node --test --experimental-strip-types scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs scripts/assert-web-preview-static-html.test.mjs scripts/verify-web-staging-smoke.test.mjs scripts/assert-piner-retired-toppi-authority.test.mjs
           WORKERS_CI_COMMIT_SHA="$WEB_SHA" bun run build
           grep -Fq "$WEB_SHA" worker-build-info.ts
 

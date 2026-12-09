@@ -45,7 +45,7 @@ const boundedReleaseTest =
   "node --test --experimental-strip-types test/production-release-governance.test.ts";
 
 test("main CI validates source only while Production release owns immutable candidate authority", () => {
-  assert.match(ci, new RegExp(boundedReleaseTest.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(ci, /^\s+run: bun run test$/m);
   assert.match(ci, /bun run typecheck/);
   assert.match(ci, /bun run build/);
   assert.doesNotMatch(ci, /candidate:/);
@@ -57,6 +57,22 @@ test("main CI validates source only while Production release owns immutable cand
   assert.match(release, /web-production-candidate-check\.ts/);
   assert.match(release, /PINO_CORE_RELEASE_READ_TOKEN/);
   assert.match(release, /RELEASE_PRODUCTION/);
+});
+
+test("PAP-2618 CI, Staging and Piner locked validation require complete TS regression", () => {
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  const staging = readFileSync(".github/workflows/web-staging-deploy.yml", "utf8");
+  const piner = readFileSync(".github/workflows/piner-production-release.yml", "utf8");
+  assert.equal(pkg.scripts.test, "node --test --experimental-strip-types test/*.test.ts");
+  assert.match(ci, /^\s+run: bun run test$/m);
+  assert.match(staging, /^\s+bun run test$/m);
+  assert.match(piner, /^\s+bun run test$/m);
+  for (const filename of readdirSync("scripts").filter(name => name.endsWith(".test.mjs"))) {
+    assert.ok(ci.includes("scripts/" + filename), "missing standalone CI test: " + filename);
+    assert.ok(piner.includes("scripts/" + filename), "missing Piner validation test: " + filename);
+  }
+  assert.ok(ci.indexOf("run: bun run test") < ci.indexOf("run: bun run build"));
+  assert.ok(piner.indexOf("bun run test") < piner.indexOf('WORKERS_CI_COMMIT_SHA="$WEB_SHA" bun run build'));
 });
 
 test("production release requires Founder exact-SHA provenance and explicit confirmation", () => {
