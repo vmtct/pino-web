@@ -69,7 +69,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test --experimental-strip-types test/staging-governance.test.ts
+          node --test --experimental-strip-types test/staging-governance.test.ts scripts/verify-web-staging-smoke.test.mjs
 
       - name: Deploy exact Web source to staging Worker
         env:
@@ -82,26 +82,7 @@ jobs:
           npx --yes wrangler@4.134.0 deploy -c wrangler.staging.toml --tag "staging-${WEB_SHA:0:12}" --message "Web staging ${WEB_SHA}"
       - name: Smoke exact staging runtime
         shell: bash
-        run: |
-          set -euo pipefail
-          probe() {
-            local path="$1" out="$2" code=""
-            for _ in $(seq 1 12); do
-              code="$(curl -sS --max-time 15 -o "$out" -D "${out}.headers" -w '%{http_code}' "${STAGING_URL}${path}")"
-              [ "$code" = "200" ] && return 0
-              sleep 2
-            done
-            echo "Smoke failed: ${path} -> ${code}" >&2
-            cat "$out" >&2 || true
-            return 1
-          }
-          probe "/build-info.json" /tmp/build-info.json
-          jq -e --arg sha "$WEB_SHA" '.sha == $sha or .commit == $sha or .sourceSha == $sha' /tmp/build-info.json >/dev/null || {
-            echo "build-info does not bind exact Web SHA" >&2; cat /tmp/build-info.json >&2; exit 1;
-          }
-          probe "/api/pino-core/open-studio/sessions" /tmp/core-sessions.json
-          grep -qi '^X-PINO-Schedule-Source: core' /tmp/core-sessions.json.headers || { echo "Web staging is not serving schedule from Core staging" >&2; exit 1; }
-          echo "WEB_STAGING_SMOKE=PASS"
+        run: node scripts/verify-web-staging-smoke.mjs
 
       - name: Report staging PASS
         if: success()
