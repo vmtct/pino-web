@@ -7,16 +7,16 @@ const flow=r(".github/workflows/piner-production-release.yml");
 const watch=r(".github/workflows/piner-production-release-recovery-watchdog.yml");
 const unresolved=r("scripts/assert-no-unresolved-recovery.sh");
 const coreAuthority=r("scripts/assert-core-provider-authority.sh");
-const toppiAuthority=r("scripts/assert-toppi-provider-authority.sh");
+const toppiAuthority=r("scripts/assert-piner-retired-toppi-authority.mjs");
 
 test("H7 R005 Piner has governed exact-head promotion authority",()=>{
-  for(const token of ["WEB_SHA","RELEASE_PINER_PRODUCTION","CORE_RELEASE_ISSUE","CORE_RELEASE_RUN_ID","TOPPI_SHA","TOPPI_DEPLOY_RUN_ID","TOPPI_DEPLOY_RUN_ATTEMPT","assert-core-provider-authority.sh","assert-toppi-provider-authority.sh","CORE_DEPLOYMENT_ID","CORE_VERSION","merged-PR provenance","Newest same-SHA Web CI","WORKERS_CI_COMMIT_SHA=\"$WEB_SHA\"","wrangler.piner.production.toml","piner-trusted-${WEB_SHA}","PINO_MEMBER_CORE","ParentMemberControlPlane","TOPPI_MEMBER","PINO_PINER_PRODUCTION_RELEASE: **RECOVERY_ARMED**","piner.pinohouse.art/build-info.json","PINER_PRODUCTION_RELEASE: **PASS**"]) assert.ok(flow.includes(token),token);
+  for(const token of ["WEB_SHA","RELEASE_PINER_PRODUCTION","CORE_RELEASE_ISSUE","CORE_RELEASE_RUN_ID","TOPPI_AUTHORITY_MODE","TOPPI_RETIRED_VERSION","TOPPI_RETIRED_DEPLOYMENT","assert-web-core-release-authority.mjs","assert-piner-retired-toppi-authority.mjs","CORE_DEPLOYMENT_ID","CORE_VERSION","merged-PR provenance","Newest same-SHA Web CI","WORKERS_CI_COMMIT_SHA=\"$WEB_SHA\"","wrangler.piner.production.toml","piner-trusted-${WEB_SHA}","PINO_MEMBER_CORE","ParentMemberControlPlane","TOPPI_MEMBER","PINO_PINER_PRODUCTION_RELEASE: **RECOVERY_ARMED**","piner.pinohouse.art/build-info.json","PINER_PRODUCTION_RELEASE: **PASS**"]) assert.ok(flow.includes(token),token);
   assert.match(flow,/group: web-production-release/);
   assert.match(flow,/retroactive authorization is forbidden/);
   assert.ok(coreAuthority.includes(String.raw`gsub("\\\\n"; "\n")`));
-  assert.ok((flow.match(/assert-core-provider-authority\.sh/g) ?? []).length >= 2);
-  assert.ok((flow.match(/assert-toppi-provider-authority\.sh/g) ?? []).length >= 3);
-  for(const token of ["vmtct/toppi",".github/workflows/deploy.yml","Deploy toppi-web","Production smoke test","build-info.json"]) assert.ok(toppiAuthority.includes(token),token);
+  assert.ok((flow.match(/assert_core_live \|\| fail/g) ?? []).length >= 4);
+  assert.ok((flow.match(/assert_toppi_live \|\| fail/g) ?? []).length >= 4);
+  for(const token of ["vmtct/toppi",".github/workflows/deploy.yml","Deploy TOPPI","disabled_manually","TOPPI_RETIRED","build-info.json"]) assert.ok(toppiAuthority.includes(token),token);
   assert.match(flow,/workers\/scripts\/pino-core\/deployments/);
   assert.match(flow,/workers\/scripts\/toppi-web\/deployments/);
   assert.match(flow,/api\/piner\/students\/probe\/toppi/);
@@ -28,7 +28,7 @@ test("H7 R005 Piner has governed exact-head promotion authority",()=>{
   assert.match(flow,/PARENT_AUTH_SESSION_INVALID/);
   const deployAt=flow.indexOf('versions deploy "${candidate_id}@100%"');
   const memberSmokeAt=flow.indexOf('PARENT_AUTH_SESSION_INVALID');
-  const finalCoreAt=flow.indexOf('assert-core-provider-authority.sh "$CORE_RELEASE_ISSUE"');
+  const finalCoreAt=flow.indexOf('assert_core_live || fail "Core provider authority drifted before Piner terminal PASS."');
   assert.ok(deployAt>0 && memberSmokeAt>deployAt && finalCoreAt>memberSmokeAt);
   assert.match(flow,/for serving_attempt in 1 2 3 4 5; do/);
   assert.match(flow,/serving_artifact_converged=1/);

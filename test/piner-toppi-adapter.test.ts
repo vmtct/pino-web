@@ -130,3 +130,17 @@ test("preserves multipart Speaking audio and boundary through the private bindin
   assert.equal(audio.type, "audio/webm");
   assert.equal(audio.size, 4);
 });
+
+test("PAP-2616 retired TOPPI remains inert through Piner while anonymous requests never reach binding",async()=>{
+  let calls=0;
+  const body={error:{code:"TOPPI_RETIRED",message:"Toppi is retired"}};
+  const binding:ToppiMemberBinding={async fetch(){calls++;return response(body,410);}};
+  const url="https://piner.pinohouse.art/api/piner/students/probe/toppi";
+  const anon=await proxyPinerToppiRequest(new Request(url),{TOPPI_MEMBER:binding});
+  assert.equal(anon.status,401);assert.equal(calls,0);
+  assert.equal((await anon.json()).error.code,"PINER_AUTH_REQUIRED");
+  const retired=await proxyPinerToppiRequest(new Request(url,{headers:{cookie:"__Host-piner_session="+TOKEN}}),{TOPPI_MEMBER:binding});
+  assert.equal(calls,1);assert.equal(retired.status,410);assert.equal(retired.headers.get("cache-control"),"no-store");
+  assert.equal(retired.headers.get("set-cookie"),null);
+  assert.deepEqual(await retired.json(),body);
+});
