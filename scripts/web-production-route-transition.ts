@@ -12,7 +12,7 @@ export const LEGACY_PATTERNS = [
 
 type WorkerRoute = { id: string; pattern: string; script?: string | null };
 type TransitionPlan = { createPatterns: string[]; deleteRoutes: Array<{ id: string; pattern: string }> };
-type RouteReceipt = { schemaVersion: 1; zoneId: string; script: string; created: Array<{ id: string; pattern: string }>; deleted: Array<{ id: string; pattern: string }>; complete: boolean };
+type RouteReceipt = { schemaVersion: 2; zoneId: string; script: string; baseline: string[]; created: Array<{ id: string; pattern: string }>; deleted: Array<{ id: string; pattern: string }>; complete: boolean };
 
 export function planRouteTransition(routes: WorkerRoute[], script: string): TransitionPlan {
   const createPatterns = [];
@@ -29,6 +29,11 @@ export function planRouteTransition(routes: WorkerRoute[], script: string): Tran
     if (matches.length === 1) deleteRoutes.push({ id: matches[0].id, pattern });
   }
   return { createPatterns, deleteRoutes };
+}
+
+export function routeBaseline(routes: WorkerRoute[]): string[] {
+  const patterns = new Set([...CANONICAL_PATTERNS, ...LEGACY_PATTERNS]);
+  return routes.filter(route => patterns.has(route.pattern)).map(route => JSON.stringify([route.pattern, route.script ?? null])).sort();
 }
 
 function required(name: string): string {
@@ -54,7 +59,8 @@ function save(path: string, receipt: unknown): void {
 
 async function listRoutes(zoneId: string): Promise<WorkerRoute[]> {
   const body = await api(`/zones/${zoneId}/workers/routes`);
-  return body.result || [];
+  if (!Array.isArray(body?.result) || body.result.some((route: WorkerRoute) => !route?.id || !route?.pattern)) throw new Error("Cloudflare route inventory unavailable or malformed");
+  return body.result;
 }
 
 async function apply(receiptPath: string): Promise<void> {
@@ -62,7 +68,7 @@ async function apply(receiptPath: string): Promise<void> {
   const script = required("WEB_WORKER");
   const before = await listRoutes(zoneId);
   const plan = planRouteTransition(before, script);
-  const receipt: RouteReceipt = { schemaVersion: 1, zoneId, script, created: [], deleted: [], complete: false };
+  const receipt: RouteReceipt = { schemaVersion: 2, zoneId, script, baseline: routeBaseline(before), created: [], deleted: [], complete: false };
   save(receiptPath, receipt);
 
   for (const pattern of plan.createPatterns) {
@@ -87,6 +93,7 @@ async function rollback(receiptPath: string): Promise<void> {
   const receipt = JSON.parse(readFileSync(receiptPath, "utf8")) as RouteReceipt;
   const zoneId = receipt.zoneId;
   const script = receipt.script;
+  if (receipt.schemaVersion !== 2 || zoneId !== required("ZONE_ID") || script !== required("WEB_WORKER") || !Array.isArray(receipt.baseline)) throw new Error("missing or mismatched exact route rollback baseline");
   let routes = await listRoutes(zoneId);
   for (const created of [...receipt.created].reverse()) {
     const live = routes.find((route) => route.id === created.id);
@@ -104,6 +111,8 @@ async function rollback(receiptPath: string): Promise<void> {
     if (!id) throw new Error(`Cloudflare did not return an id while restoring ${deleted.pattern}`);
     routes.push({ id, pattern: deleted.pattern, script });
   }
+  const after = await listRoutes(zoneId);
+  if (JSON.stringify(routeBaseline(after)) !== JSON.stringify(receipt.baseline)) throw new Error("route rollback does not match independently read predecessor inventory");
 }
 
 async function verifyCanonical(zoneId: string = required("ZONE_ID"), script: string = required("WEB_WORKER")): Promise<void> {

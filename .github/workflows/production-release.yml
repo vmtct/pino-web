@@ -115,7 +115,7 @@ jobs:
           test -z "$(git status --porcelain)"
           bun install --frozen-lockfile
           bun run typecheck
-          node --test --experimental-strip-types test/production-release-governance.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs
+          node --test --experimental-strip-types test/production-release-governance.test.ts scripts/assert-greenfield-core-production-authority.test.mjs scripts/assert-web-core-release-authority.test.mjs scripts/release-recovery-journal.test.mjs
           bun run build
 
       - name: Promote exact tagged candidate
@@ -141,8 +141,12 @@ jobs:
           comment() { gh issue comment "$ISSUE_NUMBER" --repo "$repo" --body "$1"; }
           rollback() {
             local route_ok=1 version_ok=1
-            if [ "$route_mutation_attempted" -eq 1 ] && [ -s "$route_receipt" ]; then
-              node scripts/web-production-route-transition.ts rollback "$route_receipt" >/dev/null 2>&1 || route_ok=0
+            if [ "$route_mutation_attempted" -eq 1 ]; then
+              if [ -s "$route_receipt" ]; then
+                node scripts/web-production-route-transition.ts rollback "$route_receipt" >/dev/null 2>&1 || route_ok=0
+              else
+                route_ok=0
+              fi
             fi
             if [ "$promotion_attempted" -eq 1 ]; then
               if [ -z "$old_deployment_id" ] || [ -z "$old_version" ] || [ -z "${candidate_id:-}" ] || [ -z "$deployment_marker" ]; then
@@ -314,8 +318,9 @@ jobs:
             deployment_nonce="$(cat /proc/sys/kernel/random/uuid)"
             [[ "$deployment_nonce" =~ ^[0-9a-f-]{36}$ ]] || fail "Cannot create Web deployment proof nonce."
             deployment_marker="PINO_WEB_PRODUCTION_RELEASE:${WEB_SHA}:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}:${deployment_nonce}"
-            recovery_body="PINO_WEB_PRODUCTION_RELEASE: **RECOVERY_ARMED**\n\nWorkflow run: ${GITHUB_RUN_ID}\nWorkflow attempt: ${GITHUB_RUN_ATTEMPT}\nSource SHA: ${WEB_SHA}\nOld deployment ID: ${old_deployment_id}\nOld version ID: ${old_version}\nCandidate version ID: ${candidate_id}\nDeployment marker: ${deployment_marker}\n\nIndependent recovery identity persisted before traffic mutation."
+            recovery_body="PINO_WEB_PRODUCTION_RELEASE: **RECOVERY_ARMED**\n\nJournal schema: 2\nWorkflow run: ${GITHUB_RUN_ID}\nWorkflow attempt: ${GITHUB_RUN_ATTEMPT}\nSource SHA: ${WEB_SHA}\nOld deployment ID: ${old_deployment_id}\nOld version ID: ${old_version}\nCandidate version ID: ${candidate_id}\nDeployment marker: ${deployment_marker}\n\nIndependent recovery identity persisted before traffic mutation."
             comment "$recovery_body" >/dev/null || fail "Could not persist production traffic recovery identity before promotion."
+            printf '%s' "$recovery_body" | node scripts/release-recovery-journal.mjs verify-arm web "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$WEB_SHA" "$ISSUE_NUMBER" || fail "Exact durable Web arm readback failed."
             promotion_attempted=1
             deploy_output="$RUNNER_TEMP/web-version-deploy.ndjson"; rm -f "$deploy_output"
             set +e
@@ -350,6 +355,9 @@ jobs:
           [ "$deployed_sha" = "$WEB_SHA" ] \
             || fail "Production identity did not converge to the approved SHA within the bounded verification window."
 
+          route_body="PINO_WEB_PRODUCTION_RELEASE: **ROUTE_ARMED**\n\nJournal schema: 2\nWorkflow run: ${GITHUB_RUN_ID}\nWorkflow attempt: ${GITHUB_RUN_ATTEMPT}\nSource SHA: ${WEB_SHA}\nRoute transition: pinohouse.art\nCandidate version ID: ${candidate_id}\nDeployment ID: ${candidate_deployment_id}"
+          comment "$route_body" >/dev/null || fail "Could not persist exact Web route recovery arm."
+          printf '%s' "$route_body" | node scripts/release-recovery-journal.mjs verify-arm web "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$WEB_SHA" "$ISSUE_NUMBER" || fail "Exact durable Web route arm readback failed."
           route_mutation_attempted=1
           node scripts/web-production-route-transition.ts apply "$route_receipt" > /tmp/web-route-transition.json \
             || fail "Canonical pinohouse.art route transition failed."
