@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 
 test("Web authority diagnostic: execute every synthetic custody case in the canonical regression", () => {
-  const childEnv: NodeJS.ProcessEnv = {};
+  const childEnv: NodeJS.ProcessEnv = { NODE_ENV: "test" };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LANG", "LC_ALL"]) {
     if (process.env[key] !== undefined) childEnv[key] = process.env[key];
   }
