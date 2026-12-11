@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
-          node --test scripts/web-core-authority-preflight.test.mjs
+          node --test --experimental-strip-types test/web-core-authority-preflight.test.ts
       - name: Verify exact existing Core authority using existing read-only custody
         env:
           CORE_RELEASE_GH_TOKEN: ${{ secrets.PINO_CORE_RELEASE_READ_TOKEN }}
