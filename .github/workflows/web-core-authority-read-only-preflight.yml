@@ -1,0 +1,68 @@
+# Nonpromoting diagnostic. Never merge this PR into the product snapshot.
+# Activate only by an exact reviewed PR label and protected environment SHA pin.
+name: Web Core authority read-only preflight
+run-name: "Web custody diagnostic PR #184 @ ${{ github.event.pull_request.head.sha }}"
+on:
+  pull_request:
+    types: [labeled]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: web-core-authority-read-only-pr184
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.event.pull_request.number == 184 && github.event.label.name == 'web-custody-read-only' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'rt-20261211-tw-01-web-custody' && github.actor == 'vmtct' && github.triggering_actor == 'vmtct'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: web-core-authority-read-only
+    steps:
+      - name: Verify exact protected PR admission
+        env:
+          EXPECTED_CONTROL_SHA: ${{ vars.WEB_CUSTODY_CONTROL_SHA }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = vmtct/pino-web
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$GITHUB_REF" = refs/pull/184/merge
+          test "$GITHUB_ACTOR" = vmtct
+          test "$TRIGGERING_ACTOR" = vmtct
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          [[ "$EXPECTED_CONTROL_SHA" =~ ^[0-9a-f]{40}$ ]]
+          jq -e --arg sha "$EXPECTED_CONTROL_SHA" '
+            .action == "labeled" and .number == 184
+            and .label.name == "web-custody-read-only"
+            and .pull_request.state == "open" and .pull_request.draft == true
+            and .pull_request.user.login == "vmtct"
+            and .pull_request.head.repo.full_name == "vmtct/pino-web"
+            and .pull_request.head.ref == "rt-20261211-tw-01-web-custody"
+            and .pull_request.head.sha == $sha
+            and .pull_request.base.repo.full_name == "vmtct/pino-web"
+            and .pull_request.base.ref == "main"
+            and .pull_request.base.sha == "3e3a69f19bc0d9d81cddd3a7b6064f6d3adb6abb"
+          ' "$GITHUB_EVENT_PATH" >/dev/null
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.19.0'
+      - name: Validate exact checked-out source and synthetic diagnostic contract
+        env:
+          EXPECTED_CONTROL_SHA: ${{ vars.WEB_CUSTODY_CONTROL_SHA }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CONTROL_SHA"
+          test -z "$(git status --porcelain)"
+          node --test --experimental-strip-types test/web-core-authority-preflight.test.ts
+      - name: Verify exact existing Core authority using existing read-only custody
+        env:
+          CORE_RELEASE_GH_TOKEN: ${{ secrets.PINO_CORE_RELEASE_READ_TOKEN }}
+        run: node scripts/web-core-authority-preflight.mjs
