@@ -1,0 +1,50 @@
+# Source-only draft. Do not register, merge or dispatch without separate exact approval.
+name: Web Core authority read-only preflight
+on:
+  workflow_dispatch:
+    inputs:
+      control_sha:
+        description: Exact reviewed diagnostic control commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: web-core-authority-read-only
+    steps:
+      - name: Fail closed on inexact or repeated dispatch
+        env:
+          EXPECTED_CONTROL_SHA: ${{ inputs.control_sha }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = vmtct/pino-web
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_ACTOR" = vmtct
+          test "$TRIGGERING_ACTOR" = vmtct
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          [[ "$EXPECTED_CONTROL_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$EXPECTED_CONTROL_SHA" = "$GITHUB_SHA"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - name: Validate checked-out source and synthetic diagnostic contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          node --test scripts/web-core-authority-preflight.test.mjs
+      - name: Verify exact existing Core authority using existing read-only custody
+        env:
+          CORE_RELEASE_GH_TOKEN: ${{ secrets.PINO_CORE_RELEASE_READ_TOKEN }}
+        run: node scripts/web-core-authority-preflight.mjs
