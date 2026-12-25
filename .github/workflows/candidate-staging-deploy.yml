@@ -75,7 +75,7 @@ jobs:
             deployment_run_id="${active_message##* run=}"
           else
             short_sha="${WEB_SHA:0:12}"
-            npx --yes wrangler@4.134.0 deploy -c wrangler.staging.toml --tag "staging-${short_sha}" --message "$message"
+            npx --yes wrangler@4.134.0 deploy -c wrangler.staging.toml --outdir "$RUNNER_TEMP/web-output" --tag "staging-${short_sha}" --message "$message"
             deployed_this_run=true
             fetch_deployments > deployment.json
             deployed_version="$(jq -er --arg m "$message" '
@@ -136,3 +136,24 @@ jobs:
         with:
           name: staging-web-receipt
           path: staging-receipt.json
+      - name: Archive verified Web Staging output only on fresh deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if jq -e '.reusedExistingDeployment == true' staging-receipt.json >/dev/null; then
+            exit 0
+          fi
+          node scripts/archive-staging.mjs "$RUNNER_TEMP/web-output" out "$RUNNER_TEMP/web-stage"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$RUNNER_TEMP/web.bundle" -C "$RUNNER_TEMP/web-stage" worker assets
+          digest="$(sha256sum "$RUNNER_TEMP/web.bundle" | cut -d' ' -f1)"
+          jq --arg digest "$digest" '. + {digest:$digest}' staging-receipt.json > "$RUNNER_TEMP/web-identity.json"
+          echo 'WEB_ARCHIVED=yes' >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: env.WEB_ARCHIVED == 'yes'
+        with:
+          name: web-staging-module-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/web.bundle
+            ${{ runner.temp }}/web-identity.json
