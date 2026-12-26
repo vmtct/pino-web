@@ -79,10 +79,39 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "CLOUDFLARE_API_TOKEN unavailable" >&2; exit 1; }
-          npx --yes wrangler@4.134.0 deploy -c wrangler.staging.toml --tag "staging-${WEB_SHA:0:12}" --message "Web staging ${WEB_SHA}"
+          npx --yes wrangler@4.134.0 deploy -c wrangler.staging.toml --tag "staging-${WEB_SHA:0:12}" --message "Web staging ${WEB_SHA}" --outdir "$RUNNER_TEMP/web-output" | tee "$RUNNER_TEMP/web-deploy.log"
+          version="$(sed -nE 's/^.*Current Version ID: ([a-f0-9-]{36}).*$/\1/p' "$RUNNER_TEMP/web-deploy.log")"
+          [[ "$version" =~ ^[a-f0-9-]{36}$ ]]
+          echo "WEB_VERSION=$version" >> "$GITHUB_ENV"
       - name: Smoke exact staging runtime
         shell: bash
         run: node scripts/verify-web-staging-smoke.mjs
+
+      - name: Verify exact Web Staging version after smoke
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PINO_WEB_STAGING }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/pino-web-staging/deployments" |
+            jq -e --arg v "$WEB_VERSION" '.success and (.result.deployments | sort_by(.created_on) | last | .versions | length==1 and .[0].version_id==$v and .[0].percentage==100)' >/dev/null
+          jq -n --arg v "$WEB_VERSION" --arg sha "$WEB_SHA" --arg run "$GITHUB_RUN_ID" '{kind:"PINO_STAGING_RUNTIME_RECEIPT",runtime:"web",worker:"pino-web-staging",sourceSha:$sha,activeVersionId:$v,runId:$run,deploymentRunId:$run,reusedExistingDeployment:false,smokeResult:"PASS",result:"PASS",productionMutation:false}' > staging-receipt.json
+      - name: Archive verified Web Staging output only on fresh deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/archive-staging.mjs "$RUNNER_TEMP/web-output" out "$RUNNER_TEMP/web-stage"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$RUNNER_TEMP/web.bundle" -C "$RUNNER_TEMP/web-stage" worker assets
+          digest="$(sha256sum "$RUNNER_TEMP/web.bundle" | cut -d' ' -f1)"
+          jq --arg digest "$digest" '. + {digest:$digest}' staging-receipt.json > "$RUNNER_TEMP/web-identity.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-staging-module-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/web.bundle
+            ${{ runner.temp }}/web-identity.json
 
       - name: Report staging PASS
         if: success()
