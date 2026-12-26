@@ -1,7 +1,7 @@
 name: Isolated candidate validation
 on:
   pull_request:
-    paths: ['.github/workflows/candidate-check.yml', '.github/workflows/ci.yml', 'scripts/pap3048-*', 'worker.candidate.ts', 'lib/candidate-images.ts']
+    paths: ['.github/workflows/candidate-check.yml', '.github/workflows/ci.yml', 'test/pap3048-*', 'worker.candidate.ts', 'lib/candidate-images.ts']
   push:
     branches: [main]
 permissions:
@@ -24,7 +24,7 @@ jobs:
         with:
           bun-version: 1.2.15
       - run: bun install --frozen-lockfile
-      - run: node scripts/pap3048-images.test.mjs && bun run build
+      - run: node test/pap3048-images.test.ts && bun run build
       - name: Package without runtime access
         id: seal
         run: |
