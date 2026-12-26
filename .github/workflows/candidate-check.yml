@@ -1,7 +1,7 @@
 name: Isolated candidate validation
 on:
   pull_request:
-    paths: ['.github/workflows/candidate-check.yml', 'scripts/pap3048-*', 'worker.candidate.ts', 'lib/candidate-images.ts']
+    paths: ['.github/workflows/candidate-check.yml', '.github/workflows/ci.yml', 'scripts/pap3048-*', 'worker.candidate.ts', 'lib/candidate-images.ts']
   push:
     branches: [main]
 permissions:
