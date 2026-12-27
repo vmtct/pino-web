@@ -81,7 +81,7 @@ export default function ArtchitectPage() {
         <div><h2><L vi="Ghé thăm Artchitect." en="Come visit Artchitect." /></h2><p><L vi="Bước vào studio và nhìn thấy sáng tạo đang diễn ra." en="Step into the studio and see creativity in action." /></p><a href="/open-studio"><L vi="Ghé Open Studio" en="Visit the Studio" /> <span>→</span></a></div>
       </section>
 
-      <section className="pino-path-consult" data-path-consult="artchitect"><h2><L vi="Bắt đầu hành trình của con" en="Begin your child’s journey"/></h2><a href="/afterschool?path=artchitect#register"><L vi="Đăng ký tư vấn" en="Register interest"/> →</a></section><PathFooter/>
+      <section className="pino-path-consult" data-path-consult="artchitect"><h2><L vi="Bắt đầu hành trình của con" en="Begin your child’s journey"/></h2><a href="/afterschool?path=artchitect#register"><L vi="Đăng ký tư vấn" en="Register interest"/> →</a></section><p style={{textAlign:"center",padding:"20px"}}><a href="/afterschool?path=artchitect#packages"><L vi="So sánh gói học và học phí" en="Compare plans and tuition"/> →</a></p><PathFooter/>
       <img className={styles.botanicalLeft} src={`${ASSET}/botanical-leaf-illustration.png`} alt=""/>
       <img className={styles.botanicalRight} src={`${ASSET}/neutral-botanical-abstract.png`} alt=""/>
     </main>

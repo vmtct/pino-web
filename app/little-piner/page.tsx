@@ -82,7 +82,7 @@ export default function LittlePinerPage() {
         <div><p><L vi="Bước vào ngôi nhà nhỏ." en="Step into the little house." /></p><h2><L vi="Ghé thăm Little Piner." en="Come visit Little Piner." /></h2><span><L vi="Nhìn thấy sáng tạo, âm nhạc và chơi đang diễn ra." en="See creativity, music and play in motion." /></span><a href="/open-studio"><L vi="Ghé Open Studio" en="Visit the Studio" /> <b>→</b></a></div>
       </section>
 
-      <section className="pino-path-consult" data-path-consult="little-piner"><h2><L vi="Bắt đầu hành trình của con" en="Begin your child’s journey"/></h2><a href="/afterschool?path=little-piner#register"><L vi="Đăng ký tư vấn" en="Register interest"/> →</a></section><PathFooter/>
+      <section className="pino-path-consult" data-path-consult="little-piner"><h2><L vi="Bắt đầu hành trình của con" en="Begin your child’s journey"/></h2><a href="/afterschool?path=little-piner#register"><L vi="Đăng ký tư vấn" en="Register interest"/> →</a></section><p style={{textAlign:"center",padding:"20px"}}><a href="/afterschool?path=little-piner#packages"><L vi="So sánh gói học và học phí" en="Compare plans and tuition"/> →</a></p><PathFooter/>
       <img className={styles.botanical} src={asset("ChatGPT Image Aug 26, 2026, 08_55_34 AM (8).png")} alt="" loading="lazy" />
       <img className={styles.motifs} src={asset("ChatGPT Image Aug 26, 2026, 08_55_34 AM (9).png")} alt="" loading="lazy" />
     </main>
