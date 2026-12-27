@@ -23,13 +23,15 @@ for(const width of [320,768,1440]){
     for(const word of words){const kw=desc.locator("[data-branch-keyword]").filter({hasText:word});await expect(kw).toBeVisible();await expect(kw).toHaveCSS("font-weight","600");await expect(kw).toHaveCSS("display","inline");}
     expect((await desc.innerText()).length).toBeGreaterThan(40);
   }
-  await expect(page.getByRole("heading",{name:"Hai lựa chọn hành trình 12 tuần."})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Chọn hành trình phù hợp với con"})).toBeVisible();
   await expect(page.locator("[data-plan]")).toHaveCount(3);
   await expect(page.locator('[data-plan="12"]')).toHaveCount(0);
   await expect(page.locator('[data-plan="48"]')).toContainText("PINO GỢI Ý");
   await expect(page.locator('[data-plan="36"]')).toHaveCount(0);
-  await expect(page.locator("#packages")).toContainText("15.600.000đ");
-  for(const n of [96,48,24]){
+  await expect(page.locator("#packages")).not.toContainText(/Full Year|VND|₫|[0-9]đ|%/i);
+  await expect(page.locator('[data-plan="open-studio"] a')).toHaveAttribute('href','/open-studio');
+  await expect(page.locator('#register option[value="96"]')).toHaveCount(0);
+  for(const n of [48,24]){
     await page.locator('[data-plan="'+n+'"] a').click();
     await expect(page.locator('#register select[name="plan"]')).toHaveValue(String(n));
   }
@@ -53,9 +55,9 @@ for(const width of [320,768,1440]){
   await expect(page.getByRole("button",{name:"Chat ngay"})).toHaveAttribute("aria-expanded","false");
   for(const n of ["Ngọn núi","Linh hồn rừng xanh","Für Elise"])await expect(page.getByRole("heading",{name:n,exact:true})).toBeVisible();
   await expect(page.getByText("7+ tuổi",{exact:true})).toHaveCount(2);
-  for(const [sessions,name,price] of [[24,"Single","3.900.000đ"],[48,"Duo","7.176.000đ"],[96,"Full Year","13.728.000đ"]]){
+  for(const [sessions,name] of [[24,"Single"],[48,"Duo"]]){
     const card=page.locator('[data-plan="'+sessions+'"]');
-    await expect(card).toContainText(String(name));await expect(card).toContainText(String(price));
+    await expect(card).toContainText(String(name));await expect(card).toContainText(String(sessions));
   }
   for(const route of ["/little-piner","/artchitect","/pianohouse"]){await expect(page.locator('a[href="'+route+'"]').first()).toBeVisible();}
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
