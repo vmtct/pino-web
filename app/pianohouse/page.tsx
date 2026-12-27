@@ -102,7 +102,7 @@ export default function PianoHousePage() {
         </div>
       </section>
 
-      <PathFooter/>
+      <p style={{textAlign:"center",padding:"20px"}}><a href="/afterschool?path=pianohouse#packages"><L vi="Khám phá các gói học" en="Explore learning options"/> →</a></p><PathFooter/>
       <img className={styles.footerFoliage} src={FOLIAGE_RIGHT} alt="" />
     </main>
   );
